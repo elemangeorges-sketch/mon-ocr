@@ -3,71 +3,148 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OCR Express — Orange & Noir</title>
+  <title>Extracteur Sim et Numéro</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    /* ============================================
+       FOND DÉGRADÉ ORANGE → NOIR
+       ============================================ */
     body {
       font-family: system-ui, -apple-system, sans-serif;
       min-height: 100vh;
       padding: 40px 20px;
-      background: #0a0a0a;
       color: #f5f5f5;
-      background-image:
-        radial-gradient(circle at 20% 0%, rgba(249, 115, 22, 0.15), transparent 50%),
-        radial-gradient(circle at 80% 100%, rgba(234, 88, 12, 0.1), transparent 50%);
+      background: linear-gradient(160deg,
+        #1a0f05 0%,
+        #2b1505 20%,
+        #0f0800 50%,
+        #0a0a0a 80%,
+        #000000 100%);
       background-attachment: fixed;
+      position: relative;
+      overflow-x: hidden;
     }
 
-    .container { max-width: 700px; margin: 0 auto; }
+    /* Halo orange en haut */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 500px;
+      background: radial-gradient(ellipse,
+        rgba(255, 121, 0, 0.25) 0%,
+        rgba(205, 60, 20, 0.12) 40%,
+        transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Halo orange en bas */
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -250px;
+      right: -100px;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle,
+        rgba(255, 121, 0, 0.12) 0%,
+        transparent 65%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ============================================
+       HEADER AVEC LOGO
+       ============================================ */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      width: 95px;
+      height: 95px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 8px 28px rgba(255, 121, 0, 0.55));
+      transition: transform 0.35s ease;
+    }
+
+    .logo:hover {
+      transform: scale(1.08) rotate(-6deg);
+    }
+
+    .header-text { text-align: left; }
 
     h1 {
-      text-align: center;
-      font-size: 2.2rem;
+      font-size: 2.1rem;
       font-weight: 800;
-      letter-spacing: -0.5px;
-      background: linear-gradient(135deg, #f97316, #ea580c);
+      letter-spacing: -0.6px;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #FFA94D 0%, #FF7900 45%, #CD3C14 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+      text-align: left;
+      filter: drop-shadow(0 2px 12px rgba(255, 121, 0, 0.3));
     }
 
     .subtitle {
-      text-align: center;
       color: #a3a3a3;
-      margin-bottom: 40px;
-      font-size: 1rem;
+      font-size: 0.95rem;
+      text-align: left;
+      line-height: 1.4;
     }
 
-    /* Zone de dépôt */
+    /* ============================================
+       ZONE DE DÉPÔT
+       ============================================ */
     #drop {
-      border: 2px dashed #404040;
-      background: #171717;
+      border: 2px dashed #3f2a1a;
+      background: linear-gradient(145deg, #1a1208, #0f0a05);
       border-radius: 20px;
       padding: 60px 20px;
       text-align: center;
       cursor: pointer;
       transition: all 0.3s ease;
-      font-size: 1.1rem;
-      color: #737373;
+      font-size: 1.05rem;
+      color: #8a6a4d;
       position: relative;
       user-select: none;
+      box-shadow: inset 0 2px 15px rgba(0, 0, 0, 0.5);
     }
 
     #drop:hover, #drop.hover {
-      border-color: #f97316;
-      background: #1c1410;
-      color: #fb923c;
-      transform: translateY(-2px);
-      box-shadow: 0 10px 40px rgba(249, 115, 22, 0.2);
+      border-color: #FF7900;
+      background: linear-gradient(145deg, #2a1a0a, #1a0f05);
+      color: #FFA94D;
+      transform: translateY(-3px);
+      box-shadow:
+        inset 0 2px 15px rgba(0, 0, 0, 0.3),
+        0 12px 40px rgba(255, 121, 0, 0.3);
     }
 
     #drop .icon {
       font-size: 3.5rem;
       display: block;
       margin-bottom: 15px;
-      filter: grayscale(0.3);
+      filter: grayscale(0.2) sepia(0.3);
       pointer-events: none;
     }
 
@@ -77,10 +154,13 @@
       border-radius: 12px;
       margin: 20px auto 0;
       display: none;
-      border: 2px solid #262626;
+      border: 2px solid #3f2a1a;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
     }
 
-    /* Statut */
+    /* ============================================
+       STATUT
+       ============================================ */
     .status {
       text-align: center;
       margin: 20px 0;
@@ -89,10 +169,12 @@
       font-size: 0.95rem;
     }
     .status.error { color: #ef4444; }
-    .status.success { color: #f97316; }
-    .status.loading { color: #fb923c; }
+    .status.success { color: #FF7900; }
+    .status.loading { color: #FFA94D; }
 
-    /* Select langue */
+    /* ============================================
+       LANGUE
+       ============================================ */
     .lang-row {
       margin: 25px 0 20px;
       text-align: center;
@@ -106,25 +188,28 @@
     #lang {
       padding: 10px 16px;
       border-radius: 10px;
-      border: 2px solid #262626;
-      background: #171717;
+      border: 2px solid #3f2a1a;
+      background: linear-gradient(145deg, #1a1208, #0f0a05);
       color: #f5f5f5;
       font-size: 1rem;
       cursor: pointer;
       transition: 0.2s;
     }
     #lang:hover, #lang:focus {
-      border-color: #f97316;
+      border-color: #FF7900;
       outline: none;
+      box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.15);
     }
 
-    /* Textarea */
+    /* ============================================
+       TEXTAREA
+       ============================================ */
     textarea {
       width: 100%;
       min-height: 220px;
       padding: 18px;
-      border: 2px solid #262626;
-      background: #171717;
+      border: 2px solid #3f2a1a;
+      background: linear-gradient(145deg, #1a1208, #0f0a05);
       color: #f5f5f5;
       border-radius: 14px;
       font-family: 'Consolas', 'Monaco', monospace;
@@ -136,12 +221,14 @@
     }
     textarea:focus {
       outline: none;
-      border-color: #f97316;
-      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+      border-color: #FF7900;
+      box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.2);
     }
-    textarea::placeholder { color: #525252; }
+    textarea::placeholder { color: #6b4a2d; }
 
-    /* Boutons */
+    /* ============================================
+       BOUTONS
+       ============================================ */
     .btn-row {
       display: flex;
       gap: 12px;
@@ -164,49 +251,57 @@
     }
 
     .btn-copy {
-      background: linear-gradient(135deg, #f97316, #ea580c);
+      background: linear-gradient(135deg, #FFA94D 0%, #FF7900 50%, #CD3C14 100%);
       color: white;
       flex: 1;
       min-width: 160px;
-      box-shadow: 0 4px 20px rgba(249, 115, 22, 0.3);
+      box-shadow: 0 6px 24px rgba(255, 121, 0, 0.4);
     }
     .btn-copy:hover {
-      background: linear-gradient(135deg, #fb923c, #f97316);
+      background: linear-gradient(135deg, #FFC078 0%, #FFA94D 50%, #FF7900 100%);
       transform: translateY(-2px);
-      box-shadow: 0 6px 25px rgba(249, 115, 22, 0.5);
+      box-shadow: 0 8px 30px rgba(255, 121, 0, 0.6);
     }
     .btn-copy:active { transform: translateY(0); }
 
     .btn-clear {
-      background: #171717;
+      background: linear-gradient(145deg, #1a1208, #0f0a05);
       color: #d4d4d4;
-      border: 2px solid #262626;
+      border: 2px solid #3f2a1a;
       min-width: 130px;
     }
     .btn-clear:hover {
-      background: #262626;
-      border-color: #f97316;
-      color: #fb923c;
+      background: linear-gradient(145deg, #2a1a0a, #1a0f05);
+      border-color: #FF7900;
+      color: #FFA94D;
       transform: translateY(-2px);
     }
 
-    /* Footer */
+    /* ============================================
+       FOOTER
+       ============================================ */
     footer {
       text-align: center;
       margin-top: 50px;
-      color: #525252;
+      color: #5a3d23;
       font-size: 0.85rem;
     }
     footer a {
-      color: #f97316;
+      color: #FF7900;
       text-decoration: none;
       transition: 0.2s;
     }
-    footer a:hover { color: #fb923c; text-decoration: underline; }
+    footer a:hover { color: #FFA94D; text-decoration: underline; }
 
-    /* Responsive mobile */
+    /* ============================================
+       RESPONSIVE
+       ============================================ */
     @media (max-width: 500px) {
-      h1 { font-size: 1.7rem; }
+      .header { flex-direction: column; gap: 14px; }
+      .header-text { text-align: center; }
+      h1 { font-size: 1.6rem; text-align: center; }
+      .subtitle { text-align: center; }
+      .logo { width: 80px; height: 80px; }
       #drop { padding: 40px 15px; }
       #drop .icon { font-size: 2.8rem; }
       .btn-copy, .btn-clear { min-width: 100%; }
@@ -218,12 +313,41 @@
 
   <div class="container">
 
-    <h1>OCR Express</h1>
-    <p class="subtitle">Transformez vos images en texte en 2 secondes</p>
+    <!-- HEADER -->
+    <div class="header">
+      <svg class="logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="ciOrange" cx="35%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#FFA94D"/>
+            <stop offset="55%" stop-color="#FF7900"/>
+            <stop offset="100%" stop-color="#CD3C14"/>
+          </radialGradient>
+        </defs>
 
-    <!-- Zone de dépôt : le HTML est simple, le JS gère tout -->
+        <circle cx="50" cy="55" r="38" fill="url(#ciOrange)"/>
+
+        <ellipse cx="37" cy="41" rx="9" ry="13"
+                 fill="rgba(255,255,255,0.28)"
+                 transform="rotate(-25 37 41)"/>
+
+        <path d="M50 20 Q 60 4, 76 10 Q 64 26, 50 20 Z" fill="#4ade80"/>
+
+        <rect x="48" y="13" width="4" height="9" rx="2" fill="#78350f"/>
+
+        <circle cx="62" cy="72" r="1.5" fill="rgba(205,60,20,0.35)"/>
+        <circle cx="38" cy="70" r="1.5" fill="rgba(205,60,20,0.35)"/>
+        <circle cx="55" cy="80" r="1.2" fill="rgba(205,60,20,0.3)"/>
+      </svg>
+
+      <div class="header-text">
+        <h1>Extracteur Sim et Numéro</h1>
+        <p class="subtitle">Extrayez les numéros de téléphone et SIM depuis une image</p>
+      </div>
+    </div>
+
+    <!-- Zone de dépôt -->
     <div id="drop" role="button" tabindex="0" aria-label="Zone de dépôt d'image">
-      <span class="icon">📁</span>
+      <span class="icon">📱</span>
       Glissez une image ici<br>ou cliquez pour choisir un fichier
     </div>
 
@@ -231,24 +355,19 @@
 
     <img id="preview" alt="Aperçu">
 
+    <!-- Langue -->
     <div class="lang-row">
       <label for="lang">Langue :</label>
       <select id="lang">
         <option value="fre">🇫🇷 Français</option>
         <option value="eng">🇬🇧 Anglais</option>
-        <option value="spa">🇪🇸 Espagnol</option>
-        <option value="ger">🇩🇪 Allemand</option>
-        <option value="ita">🇮🇹 Italien</option>
-        <option value="por">🇵🇹 Portugais</option>
-        <option value="ara">🇸🇦 Arabe</option>
-        <option value="chi_sim">🇨🇳 Chinois simplifié</option>
-        <option value="rus">🇷🇺 Russe</option>
+        <option 
       </select>
     </div>
 
     <div class="status" id="status"></div>
 
-    <textarea id="result" placeholder="Le texte extrait apparaîtra ici..."></textarea>
+    <textarea id="result" placeholder="Les numéros extraits apparaîtront ici..."></textarea>
 
     <div class="btn-row">
       <button class="btn-copy" onclick="copyText()">📋 Copier le texte</button>
@@ -265,11 +384,10 @@
 
   <script>
     // ============================================================
-    // ⚠️  REMPLACE LA LIGNE CI-DESSOUS PAR TA CLÉ API OCR.space
+    // ⚠️ REMPLACE PAR TA CLÉ API OCR.space
     // ============================================================
     const API_KEY = 'K8129081870315288957';
 
-    // --- Récupération des éléments ---
     const drop       = document.getElementById('drop');
     const fileInput  = document.getElementById('fileInput');
     const preview    = document.getElementById('preview');
@@ -280,31 +398,17 @@
     console.log('✅ Script chargé');
     console.log('🔑 Clé API :', API_KEY === 'K8129081870315288957' ? '❌ NON CONFIGURÉE' : '✅ configurée');
 
-    // ============================================================
-    // GESTION DU DRAG & DROP  (corrigée)
-    // ============================================================
-
-    // Empêche le navigateur d'ouvrir l'image si on la lâche à côté
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-      document.body.addEventListener(eventName, (e) => e.preventDefault(), false);
-      document.body.addEventListener(eventName, (e) => e.stopPropagation(), false);
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+      document.body.addEventListener(evt, e => e.preventDefault(), false);
+      document.body.addEventListener(evt, e => e.stopPropagation(), false);
     });
 
-    // Clic → ouvre le sélecteur
-    drop.addEventListener('click', () => {
-      console.log('👆 Clic sur la zone');
-      fileInput.click();
-    });
+    drop.addEventListener('click', () => fileInput.click());
 
-    // Accessibilité : Entrée ou Espace
     drop.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        fileInput.click();
-      }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
     });
 
-    // Drag over → feedback visuel
     drop.addEventListener('dragover', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -312,14 +416,12 @@
       drop.classList.add('hover');
     });
 
-    // Drag leave
     drop.addEventListener('dragleave', (e) => {
       e.preventDefault();
       e.stopPropagation();
       drop.classList.remove('hover');
     });
 
-    // Drop → récupère le fichier
     drop.addEventListener('drop', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -332,33 +434,22 @@
       }
     });
 
-    // Sélection via le sélecteur de fichier
     fileInput.addEventListener('change', () => {
-      console.log('📂 Sélecteur : fichier choisi');
-      if (fileInput.files.length > 0) {
-        handleFile(fileInput.files[0]);
-      }
+      if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
     });
 
-    // ============================================================
-    // TRAITEMENT DU FICHIER
-    // ============================================================
     function handleFile(file) {
-      console.log('📄 Fichier reçu :', file.name, file.type, file.size, 'octets');
+      console.log('📄 Fichier :', file.name, file.type, file.size);
 
-      // Vérification type
       if (!file.type || !file.type.startsWith('image/')) {
         showStatus('❌ Veuillez choisir une image (JPG, PNG, GIF, WEBP).', 'error');
         return;
       }
-
-      // Vérification taille (5 Mo)
       if (file.size > 5 * 1024 * 1024) {
         showStatus('❌ Image trop lourde (max 5 Mo). Compressez-la sur squoosh.app.', 'error');
         return;
       }
 
-      // Aperçu
       const reader = new FileReader();
       reader.onload = (e) => {
         preview.src = e.target.result;
@@ -366,14 +457,12 @@
       };
       reader.readAsDataURL(file);
 
-      // Vérification clé API
       if (API_KEY === 'COLLE_TA_CLE_ICI' || !API_KEY.trim()) {
         showStatus('⚠️ Clé API manquante. Ajoutez-la dans le code (variable API_KEY).', 'error');
         console.error('❌ Clé API non configurée');
         return;
       }
 
-      // Envoi à l'API
       showStatus('⏳ Extraction en cours...', 'loading');
       result.value = '';
 
@@ -388,16 +477,12 @@
         headers: { 'apikey': API_KEY },
         body: formData
       })
-      .then(response => {
-        console.log('📡 Réponse HTTP :', response.status);
-        return response.json();
-      })
+      .then(r => { console.log('📡 HTTP :', r.status); return r.json(); })
       .then(data => {
-        console.log('📦 Données reçues :', data);
+        console.log('📦 Réponse :', data);
         if (data.IsErroredOnProcessing) {
           const msg = Array.isArray(data.ErrorMessage)
-            ? data.ErrorMessage.join(' ')
-            : data.ErrorMessage;
+            ? data.ErrorMessage.join(' ') : data.ErrorMessage;
           showStatus('❌ ' + (msg || 'Erreur de traitement'), 'error');
           return;
         }
@@ -410,39 +495,30 @@
         }
       })
       .catch(err => {
-        console.error('❌ Erreur fetch :', err);
+        console.error('❌ Erreur :', err);
         showStatus('❌ Erreur réseau : ' + err.message, 'error');
       });
     }
 
-    // ============================================================
-    // UTILITAIRES
-    // ============================================================
     function showStatus(msg, type) {
       statusEl.textContent = msg;
       statusEl.className = 'status ' + (type || '');
     }
 
     function copyText() {
-      if (!result.value.trim()) {
-        showStatus('⚠️ Rien à copier.', 'error');
-        return;
-      }
+      if (!result.value.trim()) { showStatus('⚠️ Rien à copier.', 'error'); return; }
       navigator.clipboard.writeText(result.value)
         .then(() => showStatus('📋 Texte copié !', 'success'))
         .catch(() => showStatus('❌ Copie impossible.', 'error'));
     }
 
     function downloadText() {
-      if (!result.value.trim()) {
-        showStatus('⚠️ Rien à télécharger.', 'error');
-        return;
-      }
+      if (!result.value.trim()) { showStatus('⚠️ Rien à télécharger.', 'error'); return; }
       const blob = new Blob([result.value], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'texte-extrait-' + new Date().toISOString().slice(0, 10) + '.txt';
+      a.download = 'numeros-extraits-' + new Date().toISOString().slice(0, 10) + '.txt';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

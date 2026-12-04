@@ -361,13 +361,7 @@
       <select id="lang">
         <option value="fre">🇫🇷 Français</option>
         <option value="eng">🇬🇧 Anglais</option>
-        <option value="spa">🇪🇸 Espagnol</option>
-        <option value="ger">🇩🇪 Allemand</option>
-        <option value="ita">🇮🇹 Italien</option>
-        <option value="por">🇵🇹 Portugais</option>
-        <option value="ara">🇸🇦 Arabe</option>
-        <option value="chi_sim">🇨🇳 Chinois simplifié</option>
-        <option value="rus">🇷🇺 Russe</option>
+       
       </select>
     </div>
 
@@ -392,7 +386,7 @@
     // ============================================================
     // ⚠️ REMPLACE PAR TA CLÉ API OCR.space
     // ============================================================
-    const API_KEY = 'COLLE_TA_CLE_ICI';
+    const API_KEY = 'K8129081870315288957';
 
     const drop       = document.getElementById('drop');
     const fileInput  = document.getElementById('fileInput');
@@ -463,7 +457,7 @@
       };
       reader.readAsDataURL(file);
 
-      if (API_KEY === 'COLLE_TA_CLE_ICI' || !API_KEY.trim()) {
+      if (API_KEY === 'K8129081870315288957' || !API_KEY.trim()) {
         showStatus('⚠️ Clé API manquante. Ajoutez-la dans le code (variable API_KEY).', 'error');
         console.error('❌ Clé API non configurée');
         return;

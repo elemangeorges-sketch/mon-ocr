@@ -3,149 +3,358 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Extracteur de Texte</title>
+  <title>OCR Express — Orange & Noir</title>
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      max-width: 700px;
-      margin: 0 auto;
-      padding: 30px 20px;
-      background: #f9fafb;
-      color: #111;
+      min-height: 100vh;
+      padding: 40px 20px;
+      background: #0a0a0a;
+      color: #f5f5f5;
+      background-image:
+        radial-gradient(circle at 20% 0%, rgba(249, 115, 22, 0.15), transparent 50%),
+        radial-gradient(circle at 80% 100%, rgba(234, 88, 12, 0.1), transparent 50%);
+      background-attachment: fixed;
     }
-    h1 { text-align: center; font-size: 1.8rem; }
-    .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+
+    .container { max-width: 700px; margin: 0 auto; }
+
+    h1 {
+      text-align: center;
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #a3a3a3;
+      margin-bottom: 40px;
+      font-size: 1rem;
+    }
+
+    /* Zone de dépôt */
     #drop {
-      border: 3px dashed #cbd5e1;
-      background: white;
-      border-radius: 16px;
-      padding: 50px 20px;
+      border: 2px dashed #404040;
+      background: #171717;
+      border-radius: 20px;
+      padding: 60px 20px;
       text-align: center;
       cursor: pointer;
-      transition: 0.2s;
+      transition: all 0.3s ease;
       font-size: 1.1rem;
-      color: #64748b;
+      color: #737373;
+      position: relative;
+      user-select: none;
     }
+
     #drop:hover, #drop.hover {
-      border-color: #2563eb;
-      background: #eff6ff;
-      color: #2563eb;
+      border-color: #f97316;
+      background: #1c1410;
+      color: #fb923c;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 40px rgba(249, 115, 22, 0.2);
     }
-    #drop .icon { font-size: 3rem; display: block; margin-bottom: 10px; }
+
+    #drop .icon {
+      font-size: 3.5rem;
+      display: block;
+      margin-bottom: 15px;
+      filter: grayscale(0.3);
+      pointer-events: none;
+    }
+
     #preview {
       max-width: 100%;
       max-height: 300px;
-      border-radius: 8px;
-      margin-top: 20px;
+      border-radius: 12px;
+      margin: 20px auto 0;
       display: none;
+      border: 2px solid #262626;
     }
+
+    /* Statut */
     .status {
       text-align: center;
       margin: 20px 0;
       font-weight: 600;
       min-height: 24px;
+      font-size: 0.95rem;
     }
-    .status.error { color: #dc2626; }
-    .status.success { color: #16a34a; }
-    textarea {
-      width: 100%;
-      min-height: 200px;
-      padding: 15px;
-      border: 2px solid #e2e8f0;
-      border-radius: 12px;
-      font-family: inherit;
-      font-size: 1rem;
-      resize: vertical;
-      margin-top: 20px;
+    .status.error { color: #ef4444; }
+    .status.success { color: #f97316; }
+    .status.loading { color: #fb923c; }
+
+    /* Select langue */
+    .lang-row {
+      margin: 25px 0 20px;
+      text-align: center;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .btn-row { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
-    button {
-      padding: 12px 20px;
-      border: none;
+    .lang-row label { font-weight: 600; color: #e5e5e5; }
+    #lang {
+      padding: 10px 16px;
       border-radius: 10px;
+      border: 2px solid #262626;
+      background: #171717;
+      color: #f5f5f5;
       font-size: 1rem;
-      font-weight: 600;
       cursor: pointer;
       transition: 0.2s;
     }
-    .btn-copy { background: #2563eb; color: white; flex: 1; }
-    .btn-copy:hover { background: #1d4ed8; }
-    .btn-clear { background: #e5e7eb; color: #374151; }
-    .btn-clear:hover { background: #d1d5db; }
-    footer { text-align: center; margin-top: 40px; color: #9ca3af; font-size: 0.85rem; }
+    #lang:hover, #lang:focus {
+      border-color: #f97316;
+      outline: none;
+    }
+
+    /* Textarea */
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: 18px;
+      border: 2px solid #262626;
+      background: #171717;
+      color: #f5f5f5;
+      border-radius: 14px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      resize: vertical;
+      margin-top: 10px;
+      transition: 0.2s;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #f97316;
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+    }
+    textarea::placeholder { color: #525252; }
+
+    /* Boutons */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 14px 22px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-copy {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: white;
+      flex: 1;
+      min-width: 160px;
+      box-shadow: 0 4px 20px rgba(249, 115, 22, 0.3);
+    }
+    .btn-copy:hover {
+      background: linear-gradient(135deg, #fb923c, #f97316);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(249, 115, 22, 0.5);
+    }
+    .btn-copy:active { transform: translateY(0); }
+
+    .btn-clear {
+      background: #171717;
+      color: #d4d4d4;
+      border: 2px solid #262626;
+      min-width: 130px;
+    }
+    .btn-clear:hover {
+      background: #262626;
+      border-color: #f97316;
+      color: #fb923c;
+      transform: translateY(-2px);
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 50px;
+      color: #525252;
+      font-size: 0.85rem;
+    }
+    footer a {
+      color: #f97316;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+    footer a:hover { color: #fb923c; text-decoration: underline; }
+
+    /* Responsive mobile */
+    @media (max-width: 500px) {
+      h1 { font-size: 1.7rem; }
+      #drop { padding: 40px 15px; }
+      #drop .icon { font-size: 2.8rem; }
+      .btn-copy, .btn-clear { min-width: 100%; }
+      button { padding: 13px 18px; }
+    }
   </style>
 </head>
 <body>
 
-  <h1>📄 Extracteur de Texte</h1>
-  <p class="subtitle">Extrayez le texte de vos images gratuitement</p>
+  <div class="container">
 
-  <div id="drop">
-    <span class="icon">📁</span>
-    Glissez une image ici<br>ou cliquez pour choisir un fichier
+    <h1>OCR Express</h1>
+    <p class="subtitle">Transformez vos images en texte en 2 secondes</p>
+
+    <!-- Zone de dépôt : le HTML est simple, le JS gère tout -->
+    <div id="drop" role="button" tabindex="0" aria-label="Zone de dépôt d'image">
+      <span class="icon">📁</span>
+      Glissez une image ici<br>ou cliquez pour choisir un fichier
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*" style="display:none;">
+
+    <img id="preview" alt="Aperçu">
+
+    <div class="lang-row">
+      <label for="lang">Langue :</label>
+      <select id="lang">
+        <option value="fre">🇫🇷 Français</option>
+        <option value="eng">🇬🇧 Anglais</option>
+        <option value="spa">🇪🇸 Espagnol</option>
+        <option value="ger">🇩🇪 Allemand</option>
+        <option value="ita">🇮🇹 Italien</option>
+        <option value="por">🇵🇹 Portugais</option>
+        <option value="ara">🇸🇦 Arabe</option>
+        <option value="chi_sim">🇨🇳 Chinois simplifié</option>
+        <option value="rus">🇷🇺 Russe</option>
+      </select>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <textarea id="result" placeholder="Le texte extrait apparaîtra ici..."></textarea>
+
+    <div class="btn-row">
+      <button class="btn-copy" onclick="copyText()">📋 Copier le texte</button>
+      <button class="btn-clear" onclick="downloadText()">💾 Télécharger</button>
+      <button class="btn-clear" onclick="clearAll()">🗑️ Effacer</button>
+    </div>
+
+    <footer>
+      Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> ·
+      Vos images ne sont pas conservées
+    </footer>
+
   </div>
-
-  <input type="file" id="fileInput" accept="image/*" hidden>
-
-  <img id="preview" alt="Aperçu">
-
-  <div class="status" id="status"></div>
-
-  <textarea id="result" placeholder="Le texte extrait apparaîtra ici..."></textarea>
-
-  <div class="btn-row">
-    <button class="btn-copy" onclick="copyText()">📋 Copier le texte</button>
-    <button class="btn-clear" onclick="clearAll()">🗑️ Effacer</button>
-  </div>
-
-  <footer>
-    Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> · 
-    Vos images ne sont pas conservées
-  </footer>
 
   <script>
-    // ⚠️ REMPLACE LA LIGNE CI-DESSOUS PAR TA PROPRE CLÉ API
-    const API_KEY = - [ ] 'K8129081870315288957';
+    // ============================================================
+    // ⚠️  REMPLACE LA LIGNE CI-DESSOUS PAR TA CLÉ API OCR.space
+    // ============================================================
+    const API_KEY = 'K8129081870315288957';
 
-    const drop = document.getElementById('drop');
-    const fileInput = document.getElementById('fileInput');
-    const preview = document.getElementById('preview');
-    const status = document.getElementById('status');
-    const result = document.getElementById('result');
+    // --- Récupération des éléments ---
+    const drop       = document.getElementById('drop');
+    const fileInput  = document.getElementById('fileInput');
+    const preview    = document.getElementById('preview');
+    const statusEl   = document.getElementById('status');
+    const result     = document.getElementById('result');
+    const langSelect = document.getElementById('lang');
 
-    drop.addEventListener('click', () => fileInput.click());
+    console.log('✅ Script chargé');
+    console.log('🔑 Clé API :', API_KEY === 'K8129081870315288957' ? '❌ NON CONFIGURÉE' : '✅ configurée');
 
-    drop.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      drop.classList.add('hover');
+    // ============================================================
+    // GESTION DU DRAG & DROP  (corrigée)
+    // ============================================================
+
+    // Empêche le navigateur d'ouvrir l'image si on la lâche à côté
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      document.body.addEventListener(eventName, (e) => e.preventDefault(), false);
+      document.body.addEventListener(eventName, (e) => e.stopPropagation(), false);
     });
 
-    drop.addEventListener('dragleave', () => {
-      drop.classList.remove('hover');
+    // Clic → ouvre le sélecteur
+    drop.addEventListener('click', () => {
+      console.log('👆 Clic sur la zone');
+      fileInput.click();
     });
 
-    drop.addEventListener('drop', (e) => {
-      e.preventDefault();
-      drop.classList.remove('hover');
-      if (e.dataTransfer.files.length > 0) {
-        handleFile(e.dataTransfer.files[0]);
+    // Accessibilité : Entrée ou Espace
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
       }
     });
 
+    // Drag over → feedback visuel
+    drop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'copy';
+      drop.classList.add('hover');
+    });
+
+    // Drag leave
+    drop.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      drop.classList.remove('hover');
+    });
+
+    // Drop → récupère le fichier
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      drop.classList.remove('hover');
+      console.log('📥 Drop détecté, fichiers :', e.dataTransfer.files.length);
+      if (e.dataTransfer.files.length > 0) {
+        handleFile(e.dataTransfer.files[0]);
+      } else {
+        showStatus('❌ Aucun fichier détecté. Réessayez.', 'error');
+      }
+    });
+
+    // Sélection via le sélecteur de fichier
     fileInput.addEventListener('change', () => {
+      console.log('📂 Sélecteur : fichier choisi');
       if (fileInput.files.length > 0) {
         handleFile(fileInput.files[0]);
       }
     });
 
+    // ============================================================
+    // TRAITEMENT DU FICHIER
+    // ============================================================
     function handleFile(file) {
-      if (!file.type.startsWith('image/')) {
-        showStatus('❌ Veuillez choisir une image.', 'error');
+      console.log('📄 Fichier reçu :', file.name, file.type, file.size, 'octets');
+
+      // Vérification type
+      if (!file.type || !file.type.startsWith('image/')) {
+        showStatus('❌ Veuillez choisir une image (JPG, PNG, GIF, WEBP).', 'error');
         return;
       }
+
+      // Vérification taille (5 Mo)
       if (file.size > 5 * 1024 * 1024) {
-        showStatus('❌ Image trop lourde (max 5 Mo).', 'error');
+        showStatus('❌ Image trop lourde (max 5 Mo). Compressez-la sur squoosh.app.', 'error');
         return;
       }
 
@@ -157,31 +366,42 @@
       };
       reader.readAsDataURL(file);
 
+      // Vérification clé API
+      if (API_KEY === 'COLLE_TA_CLE_ICI' || !API_KEY.trim()) {
+        showStatus('⚠️ Clé API manquante. Ajoutez-la dans le code (variable API_KEY).', 'error');
+        console.error('❌ Clé API non configurée');
+        return;
+      }
+
       // Envoi à l'API
-      showStatus('⏳ Extraction en cours...', '');
+      showStatus('⏳ Extraction en cours...', 'loading');
       result.value = '';
 
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('language', 'fre'); // français
+      formData.append('language', langSelect.value);
       formData.append('isOverlayRequired', 'false');
-      formData.append('OCREngine', '2'); // moteur plus précis
+      formData.append('OCREngine', '2');
 
       fetch('https://api.ocr.space/parse/image', {
         method: 'POST',
         headers: { 'apikey': API_KEY },
         body: formData
       })
-      .then(response => response.json())
+      .then(response => {
+        console.log('📡 Réponse HTTP :', response.status);
+        return response.json();
+      })
       .then(data => {
+        console.log('📦 Données reçues :', data);
         if (data.IsErroredOnProcessing) {
-          const msg = Array.isArray(data.ErrorMessage) 
-            ? data.ErrorMessage.join(' ') 
+          const msg = Array.isArray(data.ErrorMessage)
+            ? data.ErrorMessage.join(' ')
             : data.ErrorMessage;
           showStatus('❌ ' + (msg || 'Erreur de traitement'), 'error');
           return;
         }
-        const text = data.ParsedResults?.[0]?.ParsedText;
+        const text = data.ParsedResults && data.ParsedResults[0] && data.ParsedResults[0].ParsedText;
         if (text && text.trim()) {
           result.value = text.trim();
           showStatus('✅ Texte extrait avec succès !', 'success');
@@ -190,13 +410,17 @@
         }
       })
       .catch(err => {
+        console.error('❌ Erreur fetch :', err);
         showStatus('❌ Erreur réseau : ' + err.message, 'error');
       });
     }
 
+    // ============================================================
+    // UTILITAIRES
+    // ============================================================
     function showStatus(msg, type) {
-      status.textContent = msg;
-      status.className = 'status ' + (type || '');
+      statusEl.textContent = msg;
+      statusEl.className = 'status ' + (type || '');
     }
 
     function copyText() {
@@ -207,6 +431,23 @@
       navigator.clipboard.writeText(result.value)
         .then(() => showStatus('📋 Texte copié !', 'success'))
         .catch(() => showStatus('❌ Copie impossible.', 'error'));
+    }
+
+    function downloadText() {
+      if (!result.value.trim()) {
+        showStatus('⚠️ Rien à télécharger.', 'error');
+        return;
+      }
+      const blob = new Blob([result.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'texte-extrait-' + new Date().toISOString().slice(0, 10) + '.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showStatus('💾 Fichier téléchargé !', 'success');
     }
 
     function clearAll() {

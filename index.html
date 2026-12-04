@@ -1,378 +1,221 @@
-<<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Extracteur SIM et Numéros</title>
-
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-
-body{
-font-family:system-ui,sans-serif;
-min-height:100vh;
-padding:35px 15px;
-color:#fff;
-background:linear-gradient(160deg,#1a0f05,#2b1505,#0f0800,#000);
-}
-
-.container{max-width:700px;margin:auto}
-
-.header{text-align:center;margin-bottom:30px}
-
-.logo{font-size:65px}
-
-h1{
-font-size:2rem;
-font-weight:800;
-background:linear-gradient(135deg,#FFA94D,#FF7900,#CD3C14);
-background-clip:text;
--webkit-background-clip:text;
-color:transparent;
-}
-
-.subtitle{color:#aaa;margin-top:8px}
-
-#drop{
-border:2px dashed #70401d;
-background:#1a1208;
-border-radius:18px;
-padding:45px 15px;
-text-align:center;
-cursor:pointer;
-color:#FFA94D;
-transition:.3s;
-}
-
-#drop:hover,#drop.hover{
-border-color:#FF7900;
-background:#2a1a0a;
-}
-
-#drop .icon{font-size:45px;display:block;margin-bottom:12px}
-
-#preview{
-display:none;
-max-width:100%;
-max-height:300px;
-margin:20px auto;
-border-radius:12px;
-}
-
-.status{
-text-align:center;
-margin:18px 0;
-min-height:24px;
-font-weight:600;
-}
-
-.error{color:#ef4444}
-.success{color:#FF7900}
-.loading{color:#FFA94D}
-
-.lang-row{
-display:flex;
-justify-content:center;
-align-items:center;
-gap:12px;
-margin:20px;
-flex-wrap:wrap;
-}
-
-select,textarea{
-background:#1a1208;
-color:white;
-border:2px solid #70401d;
-border-radius:10px;
-padding:12px;
-}
-
-textarea{
-width:100%;
-min-height:220px;
-font-family:monospace;
-font-size:15px;
-line-height:1.6;
-resize:vertical;
-}
-
-button{
-padding:14px;
-border:0;
-border-radius:10px;
-font-size:15px;
-font-weight:bold;
-cursor:pointer;
-}
-
-.btn-row{
-display:flex;
-gap:10px;
-flex-wrap:wrap;
-margin-top:15px;
-}
-
-.btn-copy{
-background:linear-gradient(135deg,#FFA94D,#FF7900,#CD3C14);
-color:white;
-flex:1;
-}
-
-.btn-clear{
-background:#24170c;
-border:1px solid #70401d;
-color:white;
-flex:1;
-}
-
-footer{
-text-align:center;
-margin-top:40px;
-color:#777;
-font-size:13px;
-}
-
-footer a{color:#FF7900}
-
-@media(max-width:500px){
-h1{font-size:1.6rem}
-button{width:100%}
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mon Extracteur de Texte</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 30px 20px;
+      background: #f9fafb;
+      color: #111;
+    }
+    h1 { text-align: center; font-size: 1.8rem; }
+    .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+    #drop {
+      border: 3px dashed #cbd5e1;
+      background: white;
+      border-radius: 16px;
+      padding: 50px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 1.1rem;
+      color: #64748b;
+    }
+    #drop:hover, #drop.hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #2563eb;
+    }
+    #drop .icon { font-size: 3rem; display: block; margin-bottom: 10px; }
+    #preview {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 8px;
+      margin-top: 20px;
+      display: none;
+    }
+    .status {
+      text-align: center;
+      margin: 20px 0;
+      font-weight: 600;
+      min-height: 24px;
+    }
+    .status.error { color: #dc2626; }
+    .status.success { color: #16a34a; }
+    textarea {
+      width: 100%;
+      min-height: 200px;
+      padding: 15px;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      resize: vertical;
+      margin-top: 20px;
+    }
+    .btn-row { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-copy { background: #2563eb; color: white; flex: 1; }
+    .btn-copy:hover { background: #1d4ed8; }
+    .btn-clear { background: #e5e7eb; color: #374151; }
+    .btn-clear:hover { background: #d1d5db; }
+    footer { text-align: center; margin-top: 40px; color: #9ca3af; font-size: 0.85rem; }
+  </style>
 </head>
-
 <body>
-<div class="container">
 
-<div class="header">
-<h1>Extracteur SIM et Numéro</h1>
-<p class="subtitle">
-Extrayez les numéros de téléphone et SIM depuis une image
-</p>
-</div>
+  <h1>📄 Mon Extracteur de Texte</h1>
+  <p class="subtitle">Extrayez le texte de vos images gratuitement</p>
 
-<div id="drop" tabindex="0" role="button">
-<span class="icon">📱</span>
-Glissez une image ici<br>
-ou cliquez pour choisir un fichier
-</div>
+  <div id="drop">
+    <span class="icon">📁</span>
+    Glissez une image ici<br>ou cliquez pour choisir un fichier
+  </div>
 
-<input type="file" id="fileInput" accept="image/*" hidden>
+  <input type="file" id="fileInput" accept="image/*" hidden>
 
-<img id="preview" alt="Aperçu de l'image">
+  <img id="preview" alt="Aperçu">
 
-<div class="lang-row">
-<label for="lang">Langue OCR :</label>
-<select id="lang">
-<option value="fre">Français</option>
-<option value="eng">Anglais</option>
-</select>
-</div>
+  <div class="status" id="status"></div>
 
-<div id="status" class="status"></div>
+  <textarea id="result" placeholder="Le texte extrait apparaîtra ici..."></textarea>
 
-<textarea id="result"
-placeholder="Les résultats apparaîtront ici..."></textarea>
+  <div class="btn-row">
+    <button class="btn-copy" onclick="copyText()">📋 Copier le texte</button>
+    <button class="btn-clear" onclick="clearAll()">🗑️ Effacer</button>
+  </div>
 
-<div class="btn-row">
-<button class="btn-copy" onclick="copyText()">📋 Copier</button>
-<button class="btn-clear" onclick="downloadText()">💾 Télécharger</button>
-<button class="btn-clear" onclick="clearAll()">🗑️ Effacer</button>
-</div>
+  <footer>
+    Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> · 
+    Vos images ne sont pas conservées
+  </footer>
 
-<footer>
-Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a>
-</footer>
+  <script>
+    // ⚠️ REMPLACE LA LIGNE CI-DESSOUS PAR TA PROPRE CLÉ API
+    const API_KEY = - [ ] 'K8129081870315288957';
 
-</div>
+    const drop = document.getElementById('drop');
+    const fileInput = document.getElementById('fileInput');
+    const preview = document.getElementById('preview');
+    const status = document.getElementById('status');
+    const result = document.getElementById('result');
 
-<script>
-const API_KEY = "K8129081870315288957";
+    drop.addEventListener('click', () => fileInput.click());
 
-const drop = document.getElementById("drop");
-const fileInput = document.getElementById("fileInput");
-const preview = document.getElementById("preview");
-const statusEl = document.getElementById("status");
-const result = document.getElementById("result");
-const lang = document.getElementById("lang");
+    drop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      drop.classList.add('hover');
+    });
 
-let currentRequest = null;
+    drop.addEventListener('dragleave', () => {
+      drop.classList.remove('hover');
+    });
 
-function showStatus(message,type=""){
-statusEl.textContent=message;
-statusEl.className="status "+type;
-}
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('hover');
+      if (e.dataTransfer.files.length > 0) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
 
-drop.onclick=()=>fileInput.click();
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length > 0) {
+        handleFile(fileInput.files[0]);
+      }
+    });
 
-drop.onkeydown=e=>{
-if(e.key==="Enter"||e.key===" "){
-e.preventDefault();
-fileInput.click();
-}
-};
+    function handleFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showStatus('❌ Veuillez choisir une image.', 'error');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showStatus('❌ Image trop lourde (max 5 Mo).', 'error');
+        return;
+      }
 
-["dragenter","dragover"].forEach(event=>{
-drop.addEventListener(event,e=>{
-e.preventDefault();
-drop.classList.add("hover");
-});
-});
+      // Aperçu
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        preview.src = e.target.result;
+        preview.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
 
-["dragleave","drop"].forEach(event=>{
-drop.addEventListener(event,e=>{
-e.preventDefault();
-drop.classList.remove("hover");
-});
-});
+      // Envoi à l'API
+      showStatus('⏳ Extraction en cours...', '');
+      result.value = '';
 
-drop.addEventListener("drop",e=>{
-const file=e.dataTransfer.files[0];
-if(file) handleFile(file);
-});
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('language', 'fre'); // français
+      formData.append('isOverlayRequired', 'false');
+      formData.append('OCREngine', '2'); // moteur plus précis
 
-fileInput.addEventListener("change",()=>{
-if(fileInput.files[0]) handleFile(fileInput.files[0]);
-});
+      fetch('https://api.ocr.space/parse/image', {
+        method: 'POST',
+        headers: { 'apikey': API_KEY },
+        body: formData
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.IsErroredOnProcessing) {
+          const msg = Array.isArray(data.ErrorMessage) 
+            ? data.ErrorMessage.join(' ') 
+            : data.ErrorMessage;
+          showStatus('❌ ' + (msg || 'Erreur de traitement'), 'error');
+          return;
+        }
+        const text = data.ParsedResults?.[0]?.ParsedText;
+        if (text && text.trim()) {
+          result.value = text.trim();
+          showStatus('✅ Texte extrait avec succès !', 'success');
+        } else {
+          showStatus('⚠️ Aucun texte détecté dans cette image.', 'error');
+        }
+      })
+      .catch(err => {
+        showStatus('❌ Erreur réseau : ' + err.message, 'error');
+      });
+    }
 
-async function handleFile(file){
+    function showStatus(msg, type) {
+      status.textContent = msg;
+      status.className = 'status ' + (type || '');
+    }
 
-if(!file.type.startsWith("image/")){
-showStatus("❌ Sélectionnez une image valide.","error");
-return;
-}
+    function copyText() {
+      if (!result.value.trim()) {
+        showStatus('⚠️ Rien à copier.', 'error');
+        return;
+      }
+      navigator.clipboard.writeText(result.value)
+        .then(() => showStatus('📋 Texte copié !', 'success'))
+        .catch(() => showStatus('❌ Copie impossible.', 'error'));
+    }
 
-if(file.size>5*1024*1024){
-showStatus("❌ Image trop lourde : maximum 5 Mo.","error");
-return;
-}
-
-preview.src=URL.createObjectURL(file);
-preview.style.display="block";
-result.value="";
-
-if(!API_KEY.trim()||API_KEY==="K8129081870315288957"){
-showStatus("❌ Configurez votre clé API OCR.space.","error");
-return;
-}
-
-if(currentRequest) currentRequest.abort();
-currentRequest=new AbortController();
-
-showStatus("⏳ Analyse de l'image en cours...","loading");
-
-try{
-
-const formData=new FormData();
-formData.append("file",file);
-formData.append("language",lang.value);
-formData.append("isOverlayRequired","false");
-formData.append("OCREngine","2");
-
-const response=await fetch(
-"https://api.ocr.space/parse/image",
-{
-method:"POST",
-headers:{"apikey":API_KEY},
-body:formData,
-signal:currentRequest.signal
-});
-
-if(!response.ok){
-throw new Error("Erreur HTTP "+response.status);
-}
-
-const data=await response.json();
-
-if(data.IsErroredOnProcessing){
-throw new Error(
-Array.isArray(data.ErrorMessage)
-?data.ErrorMessage.join(" ")
-:data.ErrorMessage||"Erreur OCR"
-);
-}
-
-const text=data.ParsedResults?.[0]?.ParsedText||"";
-
-if(!text.trim()){
-showStatus("⚠️ Aucun texte détecté.","error");
-return;
-}
-
-const phones=text.match(/(?:\+?\d[\d\s().-]{6,}\d)/g)||[];
-
-const iccids=text.match(/\b(?:89[\d\s-]{16,22})\b/g)||[];
-
-result.value=
-"===== TEXTE COMPLET =====\n"+
-text.trim()+
-"\n\n===== NUMÉROS DE TÉLÉPHONE =====\n"+
-([...new Set(phones)].join("\n")||"Aucun numéro détecté")+
-"\n\n===== NUMÉROS SIM / ICCID =====\n"+
-([...new Set(iccids)].join("\n")||"Aucun ICCID détecté");
-
-showStatus("✅ Extraction terminée !","success");
-
-}catch(error){
-
-if(error.name==="AbortError") return;
-
-showStatus("❌ "+error.message,"error");
-
-}finally{
-currentRequest=null;
-}
-}
-
-async function copyText(){
-
-if(!result.value.trim()){
-showStatus("⚠️ Rien à copier.","error");
-return;
-}
-
-try{
-await navigator.clipboard.writeText(result.value);
-showStatus("📋 Texte copié !","success");
-}catch{
-showStatus("❌ Copie impossible.","error");
-}
-}
-
-function downloadText(){
-
-if(!result.value.trim()){
-showStatus("⚠️ Rien à télécharger.","error");
-return;
-}
-
-const blob=new Blob([result.value],{
-type:"text/plain;charset=utf-8"
-});
-
-const url=URL.createObjectURL(blob);
-const a=document.createElement("a");
-
-a.href=url;
-a.download="extraction-SIM-"+new Date().toISOString().slice(0,10)+".txt";
-
-a.click();
-URL.revokeObjectURL(url);
-
-showStatus("💾 Téléchargement terminé !","success");
-}
-
-function clearAll(){
-
-if(currentRequest) currentRequest.abort();
-
-result.value="";
-preview.src="";
-preview.style.display="none";
-fileInput.value="";
-
-showStatus("");
-}
-</script>
+    function clearAll() {
+      result.value = '';
+      preview.style.display = 'none';
+      preview.src = '';
+      fileInput.value = '';
+      showStatus('', '');
+    }
+  </script>
 </body>
 </html>

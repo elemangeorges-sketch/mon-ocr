@@ -1,530 +1,378 @@
-<!DOCTYPE html>
+<<!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Extracteur Sim et Numéro</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extracteur SIM et Numéros</title>
 
-    /* ============================================
-       FOND DÉGRADÉ ORANGE → NOIR
-       ============================================ */
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      min-height: 100vh;
-      padding: 40px 20px;
-      color: #f5f5f5;
-      background: linear-gradient(160deg,
-        #1a0f05 0%,
-        #2b1505 20%,
-        #0f0800 50%,
-        #0a0a0a 80%,
-        #000000 100%);
-      background-attachment: fixed;
-      position: relative;
-      overflow-x: hidden;
-    }
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
 
-    /* Halo orange en haut */
-    body::before {
-      content: '';
-      position: fixed;
-      top: -200px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 800px;
-      height: 500px;
-      background: radial-gradient(ellipse,
-        rgba(255, 121, 0, 0.25) 0%,
-        rgba(205, 60, 20, 0.12) 40%,
-        transparent 70%);
-      pointer-events: none;
-      z-index: 0;
-    }
+body{
+font-family:system-ui,sans-serif;
+min-height:100vh;
+padding:35px 15px;
+color:#fff;
+background:linear-gradient(160deg,#1a0f05,#2b1505,#0f0800,#000);
+}
 
-    /* Halo orange en bas */
-    body::after {
-      content: '';
-      position: fixed;
-      bottom: -250px;
-      right: -100px;
-      width: 600px;
-      height: 600px;
-      background: radial-gradient(circle,
-        rgba(255, 121, 0, 0.12) 0%,
-        transparent 65%);
-      pointer-events: none;
-      z-index: 0;
-    }
+.container{max-width:700px;margin:auto}
 
-    .container {
-      max-width: 700px;
-      margin: 0 auto;
-      position: relative;
-      z-index: 1;
-    }
+.header{text-align:center;margin-bottom:30px}
 
-    /* ============================================
-       HEADER AVEC LOGO
-       ============================================ */
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      margin-bottom: 40px;
-      flex-wrap: wrap;
-    }
+.logo{font-size:65px}
 
-    .logo {
-      width: 95px;
-      height: 95px;
-      flex-shrink: 0;
-      filter: drop-shadow(0 8px 28px rgba(255, 121, 0, 0.55));
-      transition: transform 0.35s ease;
-    }
+h1{
+font-size:2rem;
+font-weight:800;
+background:linear-gradient(135deg,#FFA94D,#FF7900,#CD3C14);
+background-clip:text;
+-webkit-background-clip:text;
+color:transparent;
+}
 
-    .logo:hover {
-      transform: scale(1.08) rotate(-6deg);
-    }
+.subtitle{color:#aaa;margin-top:8px}
 
-    .header-text { text-align: left; }
+#drop{
+border:2px dashed #70401d;
+background:#1a1208;
+border-radius:18px;
+padding:45px 15px;
+text-align:center;
+cursor:pointer;
+color:#FFA94D;
+transition:.3s;
+}
 
-    h1 {
-      font-size: 2.1rem;
-      font-weight: 800;
-      letter-spacing: -0.6px;
-      line-height: 1.15;
-      background: linear-gradient(135deg, #FFA94D 0%, #FF7900 45%, #CD3C14 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      margin-bottom: 6px;
-      text-align: left;
-      filter: drop-shadow(0 2px 12px rgba(255, 121, 0, 0.3));
-    }
+#drop:hover,#drop.hover{
+border-color:#FF7900;
+background:#2a1a0a;
+}
 
-    .subtitle {
-      color: #a3a3a3;
-      font-size: 0.95rem;
-      text-align: left;
-      line-height: 1.4;
-    }
+#drop .icon{font-size:45px;display:block;margin-bottom:12px}
 
-    /* ============================================
-       ZONE DE DÉPÔT
-       ============================================ */
-    #drop {
-      border: 2px dashed #3f2a1a;
-      background: linear-gradient(145deg, #1a1208, #0f0a05);
-      border-radius: 20px;
-      padding: 60px 20px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      font-size: 1.05rem;
-      color: #8a6a4d;
-      position: relative;
-      user-select: none;
-      box-shadow: inset 0 2px 15px rgba(0, 0, 0, 0.5);
-    }
+#preview{
+display:none;
+max-width:100%;
+max-height:300px;
+margin:20px auto;
+border-radius:12px;
+}
 
-    #drop:hover, #drop.hover {
-      border-color: #FF7900;
-      background: linear-gradient(145deg, #2a1a0a, #1a0f05);
-      color: #FFA94D;
-      transform: translateY(-3px);
-      box-shadow:
-        inset 0 2px 15px rgba(0, 0, 0, 0.3),
-        0 12px 40px rgba(255, 121, 0, 0.3);
-    }
+.status{
+text-align:center;
+margin:18px 0;
+min-height:24px;
+font-weight:600;
+}
 
-    #drop .icon {
-      font-size: 3.5rem;
-      display: block;
-      margin-bottom: 15px;
-      filter: grayscale(0.2) sepia(0.3);
-      pointer-events: none;
-    }
+.error{color:#ef4444}
+.success{color:#FF7900}
+.loading{color:#FFA94D}
 
-    #preview {
-      max-width: 100%;
-      max-height: 300px;
-      border-radius: 12px;
-      margin: 20px auto 0;
-      display: none;
-      border: 2px solid #3f2a1a;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
-    }
+.lang-row{
+display:flex;
+justify-content:center;
+align-items:center;
+gap:12px;
+margin:20px;
+flex-wrap:wrap;
+}
 
-    /* ============================================
-       STATUT
-       ============================================ */
-    .status {
-      text-align: center;
-      margin: 20px 0;
-      font-weight: 600;
-      min-height: 24px;
-      font-size: 0.95rem;
-    }
-    .status.error { color: #ef4444; }
-    .status.success { color: #FF7900; }
-    .status.loading { color: #FFA94D; }
+select,textarea{
+background:#1a1208;
+color:white;
+border:2px solid #70401d;
+border-radius:10px;
+padding:12px;
+}
 
-    /* ============================================
-       LANGUE
-       ============================================ */
-    .lang-row {
-      margin: 25px 0 20px;
-      text-align: center;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .lang-row label { font-weight: 600; color: #e5e5e5; }
-    #lang {
-      padding: 10px 16px;
-      border-radius: 10px;
-      border: 2px solid #3f2a1a;
-      background: linear-gradient(145deg, #1a1208, #0f0a05);
-      color: #f5f5f5;
-      font-size: 1rem;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    #lang:hover, #lang:focus {
-      border-color: #FF7900;
-      outline: none;
-      box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.15);
-    }
+textarea{
+width:100%;
+min-height:220px;
+font-family:monospace;
+font-size:15px;
+line-height:1.6;
+resize:vertical;
+}
 
-    /* ============================================
-       TEXTAREA
-       ============================================ */
-    textarea {
-      width: 100%;
-      min-height: 220px;
-      padding: 18px;
-      border: 2px solid #3f2a1a;
-      background: linear-gradient(145deg, #1a1208, #0f0a05);
-      color: #f5f5f5;
-      border-radius: 14px;
-      font-family: 'Consolas', 'Monaco', monospace;
-      font-size: 0.95rem;
-      line-height: 1.6;
-      resize: vertical;
-      margin-top: 10px;
-      transition: 0.2s;
-    }
-    textarea:focus {
-      outline: none;
-      border-color: #FF7900;
-      box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.2);
-    }
-    textarea::placeholder { color: #6b4a2d; }
+button{
+padding:14px;
+border:0;
+border-radius:10px;
+font-size:15px;
+font-weight:bold;
+cursor:pointer;
+}
 
-    /* ============================================
-       BOUTONS
-       ============================================ */
-    .btn-row {
-      display: flex;
-      gap: 12px;
-      margin-top: 18px;
-      flex-wrap: wrap;
-    }
+.btn-row{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-top:15px;
+}
 
-    button {
-      padding: 14px 22px;
-      border: none;
-      border-radius: 12px;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
+.btn-copy{
+background:linear-gradient(135deg,#FFA94D,#FF7900,#CD3C14);
+color:white;
+flex:1;
+}
 
-    .btn-copy {
-      background: linear-gradient(135deg, #FFA94D 0%, #FF7900 50%, #CD3C14 100%);
-      color: white;
-      flex: 1;
-      min-width: 160px;
-      box-shadow: 0 6px 24px rgba(255, 121, 0, 0.4);
-    }
-    .btn-copy:hover {
-      background: linear-gradient(135deg, #FFC078 0%, #FFA94D 50%, #FF7900 100%);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 30px rgba(255, 121, 0, 0.6);
-    }
-    .btn-copy:active { transform: translateY(0); }
+.btn-clear{
+background:#24170c;
+border:1px solid #70401d;
+color:white;
+flex:1;
+}
 
-    .btn-clear {
-      background: linear-gradient(145deg, #1a1208, #0f0a05);
-      color: #d4d4d4;
-      border: 2px solid #3f2a1a;
-      min-width: 130px;
-    }
-    .btn-clear:hover {
-      background: linear-gradient(145deg, #2a1a0a, #1a0f05);
-      border-color: #FF7900;
-      color: #FFA94D;
-      transform: translateY(-2px);
-    }
+footer{
+text-align:center;
+margin-top:40px;
+color:#777;
+font-size:13px;
+}
 
-    /* ============================================
-       FOOTER
-       ============================================ */
-    footer {
-      text-align: center;
-      margin-top: 50px;
-      color: #5a3d23;
-      font-size: 0.85rem;
-    }
-    footer a {
-      color: #FF7900;
-      text-decoration: none;
-      transition: 0.2s;
-    }
-    footer a:hover { color: #FFA94D; text-decoration: underline; }
+footer a{color:#FF7900}
 
-    /* ============================================
-       RESPONSIVE
-       ============================================ */
-    @media (max-width: 500px) {
-      .header { flex-direction: column; gap: 14px; }
-      .header-text { text-align: center; }
-      h1 { font-size: 1.6rem; text-align: center; }
-      .subtitle { text-align: center; }
-      .logo { width: 80px; height: 80px; }
-      #drop { padding: 40px 15px; }
-      #drop .icon { font-size: 2.8rem; }
-      .btn-copy, .btn-clear { min-width: 100%; }
-      button { padding: 13px 18px; }
-    }
-  </style>
+@media(max-width:500px){
+h1{font-size:1.6rem}
+button{width:100%}
+}
+</style>
 </head>
+
 <body>
+<div class="container">
 
-  <div class="container">
+<div class="header">
+<h1>Extracteur SIM et Numéro</h1>
+<p class="subtitle">
+Extrayez les numéros de téléphone et SIM depuis une image
+</p>
+</div>
 
-    <!-- HEADER -->
-    <div class="header">
-      <svg class="logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <radialGradient id="ciOrange" cx="35%" cy="35%" r="70%">
-            <stop offset="0%" stop-color="#FFA94D"/>
-            <stop offset="55%" stop-color="#FF7900"/>
-            <stop offset="100%" stop-color="#CD3C14"/>
-          </radialGradient>
-        </defs>
+<div id="drop" tabindex="0" role="button">
+<span class="icon">📱</span>
+Glissez une image ici<br>
+ou cliquez pour choisir un fichier
+</div>
 
-        <circle cx="50" cy="55" r="38" fill="url(#ciOrange)"/>
+<input type="file" id="fileInput" accept="image/*" hidden>
 
-        <ellipse cx="37" cy="41" rx="9" ry="13"
-                 fill="rgba(255,255,255,0.28)"
-                 transform="rotate(-25 37 41)"/>
+<img id="preview" alt="Aperçu de l'image">
 
-        <path d="M50 20 Q 60 4, 76 10 Q 64 26, 50 20 Z" fill="#4ade80"/>
+<div class="lang-row">
+<label for="lang">Langue OCR :</label>
+<select id="lang">
+<option value="fre">Français</option>
+<option value="eng">Anglais</option>
+</select>
+</div>
 
-        <rect x="48" y="13" width="4" height="9" rx="2" fill="#78350f"/>
+<div id="status" class="status"></div>
 
-        <circle cx="62" cy="72" r="1.5" fill="rgba(205,60,20,0.35)"/>
-        <circle cx="38" cy="70" r="1.5" fill="rgba(205,60,20,0.35)"/>
-        <circle cx="55" cy="80" r="1.2" fill="rgba(205,60,20,0.3)"/>
-      </svg>
+<textarea id="result"
+placeholder="Les résultats apparaîtront ici..."></textarea>
 
-      <div class="header-text">
-        <h1>Extracteur Sim et Numéro</h1>
-        <p class="subtitle">Extrayez les numéros de téléphone et SIM depuis une image</p>
-      </div>
-    </div>
+<div class="btn-row">
+<button class="btn-copy" onclick="copyText()">📋 Copier</button>
+<button class="btn-clear" onclick="downloadText()">💾 Télécharger</button>
+<button class="btn-clear" onclick="clearAll()">🗑️ Effacer</button>
+</div>
 
-    <!-- Zone de dépôt -->
-    <div id="drop" role="button" tabindex="0" aria-label="Zone de dépôt d'image">
-      <span class="icon">📱</span>
-      Glissez une image ici<br>ou cliquez pour choisir un fichier
-    </div>
+<footer>
+Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a>
+</footer>
 
-    <input type="file" id="fileInput" accept="image/*" style="display:none;">
+</div>
 
-    <img id="preview" alt="Aperçu">
+<script>
+const API_KEY = "VOTRE_CLE_API";
 
-  
+const drop = document.getElementById("drop");
+const fileInput = document.getElementById("fileInput");
+const preview = document.getElementById("preview");
+const statusEl = document.getElementById("status");
+const result = document.getElementById("result");
+const lang = document.getElementById("lang");
 
-    <div class="status" id="status"></div>
+let currentRequest = null;
 
-    <textarea id="result" placeholder="Les numéros extraits apparaîtront ici..."></textarea>
+function showStatus(message,type=""){
+statusEl.textContent=message;
+statusEl.className="status "+type;
+}
 
-    <div class="btn-row">
-      <button class="btn-copy" onclick="copyText()">📋 Copier le texte</button>
-      <button class="btn-clear" onclick="downloadText()">💾 Télécharger</button>
-      <button class="btn-clear" onclick="clearAll()">🗑️ Effacer</button>
-    </div>
+drop.onclick=()=>fileInput.click();
 
-    <footer>
-      Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> ·
-      Vos images ne sont pas conservées
-    </footer>
+drop.onkeydown=e=>{
+if(e.key==="Enter"||e.key===" "){
+e.preventDefault();
+fileInput.click();
+}
+};
 
-  </div>
+["dragenter","dragover"].forEach(event=>{
+drop.addEventListener(event,e=>{
+e.preventDefault();
+drop.classList.add("hover");
+});
+});
 
-  <script>
-    // ============================================================
-    // ⚠️ REMPLACE PAR TA CLÉ API OCR.space
-    // ============================================================
-    const API_KEY = 'K8129081870315288957';
+["dragleave","drop"].forEach(event=>{
+drop.addEventListener(event,e=>{
+e.preventDefault();
+drop.classList.remove("hover");
+});
+});
 
-    const drop       = document.getElementById('drop');
-    const fileInput  = document.getElementById('fileInput');
-    const preview    = document.getElementById('preview');
-    const statusEl   = document.getElementById('status');
-    const result     = document.getElementById('result');
-    const langSelect = document.getElementById('lang');
+drop.addEventListener("drop",e=>{
+const file=e.dataTransfer.files[0];
+if(file) handleFile(file);
+});
 
-    console.log('✅ Script chargé');
-    console.log('🔑 Clé API :', API_KEY === 'K8129081870315288957' ? '❌ NON CONFIGURÉE' : '✅ configurée');
+fileInput.addEventListener("change",()=>{
+if(fileInput.files[0]) handleFile(fileInput.files[0]);
+});
 
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
-      document.body.addEventListener(evt, e => e.preventDefault(), false);
-      document.body.addEventListener(evt, e => e.stopPropagation(), false);
-    });
+async function handleFile(file){
 
-    drop.addEventListener('click', () => fileInput.click());
+if(!file.type.startsWith("image/")){
+showStatus("❌ Sélectionnez une image valide.","error");
+return;
+}
 
-    drop.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
-    });
+if(file.size>5*1024*1024){
+showStatus("❌ Image trop lourde : maximum 5 Mo.","error");
+return;
+}
 
-    drop.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      e.dataTransfer.dropEffect = 'copy';
-      drop.classList.add('hover');
-    });
+preview.src=URL.createObjectURL(file);
+preview.style.display="block";
+result.value="";
 
-    drop.addEventListener('dragleave', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      drop.classList.remove('hover');
-    });
+if(!API_KEY.trim()||API_KEY==="VOTRE_CLE_API"){
+showStatus("❌ Configurez votre clé API OCR.space.","error");
+return;
+}
 
-    drop.addEventListener('drop', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      drop.classList.remove('hover');
-      console.log('📥 Drop détecté, fichiers :', e.dataTransfer.files.length);
-      if (e.dataTransfer.files.length > 0) {
-        handleFile(e.dataTransfer.files[0]);
-      } else {
-        showStatus('❌ Aucun fichier détecté. Réessayez.', 'error');
-      }
-    });
+if(currentRequest) currentRequest.abort();
+currentRequest=new AbortController();
 
-    fileInput.addEventListener('change', () => {
-      if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
-    });
+showStatus("⏳ Analyse de l'image en cours...","loading");
 
-    function handleFile(file) {
-      console.log('📄 Fichier :', file.name, file.type, file.size);
+try{
 
-      if (!file.type || !file.type.startsWith('image/')) {
-        showStatus('❌ Veuillez choisir une image (JPG, PNG, GIF, WEBP).', 'error');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        showStatus('❌ Image trop lourde (max 5 Mo). Compressez-la sur squoosh.app.', 'error');
-        return;
-      }
+const formData=new FormData();
+formData.append("file",file);
+formData.append("language",lang.value);
+formData.append("isOverlayRequired","false");
+formData.append("OCREngine","2");
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        preview.src = e.target.result;
-        preview.style.display = 'block';
-      };
-      reader.readAsDataURL(file);
+const response=await fetch(
+"https://api.ocr.space/parse/image",
+{
+method:"POST",
+headers:{"apikey":API_KEY},
+body:formData,
+signal:currentRequest.signal
+});
 
-      if (API_KEY === 'K8129081870315288957' || !API_KEY.trim()) {
-        showStatus('⚠️ Clé API manquante. Ajoutez-la dans le code (variable API_KEY).', 'error');
-        console.error('❌ Clé API non configurée');
-        return;
-      }
+if(!response.ok){
+throw new Error("Erreur HTTP "+response.status);
+}
 
-      showStatus('⏳ Extraction en cours...', 'loading');
-      result.value = '';
+const data=await response.json();
 
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('language', langSelect.value);
-      formData.append('isOverlayRequired', 'false');
-      formData.append('OCREngine', '2');
+if(data.IsErroredOnProcessing){
+throw new Error(
+Array.isArray(data.ErrorMessage)
+?data.ErrorMessage.join(" ")
+:data.ErrorMessage||"Erreur OCR"
+);
+}
 
-      fetch('https://api.ocr.space/parse/image', {
-        method: 'POST',
-        headers: { 'apikey': API_KEY },
-        body: formData
-      })
-      .then(r => { console.log('📡 HTTP :', r.status); return r.json(); })
-      .then(data => {
-        console.log('📦 Réponse :', data);
-        if (data.IsErroredOnProcessing) {
-          const msg = Array.isArray(data.ErrorMessage)
-            ? data.ErrorMessage.join(' ') : data.ErrorMessage;
-          showStatus('❌ ' + (msg || 'Erreur de traitement'), 'error');
-          return;
-        }
-        const text = data.ParsedResults && data.ParsedResults[0] && data.ParsedResults[0].ParsedText;
-        if (text && text.trim()) {
-          result.value = text.trim();
-          showStatus('✅ Texte extrait avec succès !', 'success');
-        } else {
-          showStatus('⚠️ Aucun texte détecté dans cette image.', 'error');
-        }
-      })
-      .catch(err => {
-        console.error('❌ Erreur :', err);
-        showStatus('❌ Erreur réseau : ' + err.message, 'error');
-      });
-    }
+const text=data.ParsedResults?.[0]?.ParsedText||"";
 
-    function showStatus(msg, type) {
-      statusEl.textContent = msg;
-      statusEl.className = 'status ' + (type || '');
-    }
+if(!text.trim()){
+showStatus("⚠️ Aucun texte détecté.","error");
+return;
+}
 
-    function copyText() {
-      if (!result.value.trim()) { showStatus('⚠️ Rien à copier.', 'error'); return; }
-      navigator.clipboard.writeText(result.value)
-        .then(() => showStatus('📋 Texte copié !', 'success'))
-        .catch(() => showStatus('❌ Copie impossible.', 'error'));
-    }
+const phones=text.match(/(?:\+?\d[\d\s().-]{6,}\d)/g)||[];
 
-    function downloadText() {
-      if (!result.value.trim()) { showStatus('⚠️ Rien à télécharger.', 'error'); return; }
-      const blob = new Blob([result.value], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'numeros-extraits-' + new Date().toISOString().slice(0, 10) + '.txt';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showStatus('💾 Fichier téléchargé !', 'success');
-    }
+const iccids=text.match(/\b(?:89[\d\s-]{16,22})\b/g)||[];
 
-    function clearAll() {
-      result.value = '';
-      preview.style.display = 'none';
-      preview.src = '';
-      fileInput.value = '';
-      showStatus('', '');
-    }
-  </script>
+result.value=
+"===== TEXTE COMPLET =====\n"+
+text.trim()+
+"\n\n===== NUMÉROS DE TÉLÉPHONE =====\n"+
+([...new Set(phones)].join("\n")||"Aucun numéro détecté")+
+"\n\n===== NUMÉROS SIM / ICCID =====\n"+
+([...new Set(iccids)].join("\n")||"Aucun ICCID détecté");
+
+showStatus("✅ Extraction terminée !","success");
+
+}catch(error){
+
+if(error.name==="AbortError") return;
+
+showStatus("❌ "+error.message,"error");
+
+}finally{
+currentRequest=null;
+}
+}
+
+async function copyText(){
+
+if(!result.value.trim()){
+showStatus("⚠️ Rien à copier.","error");
+return;
+}
+
+try{
+await navigator.clipboard.writeText(result.value);
+showStatus("📋 Texte copié !","success");
+}catch{
+showStatus("❌ Copie impossible.","error");
+}
+}
+
+function downloadText(){
+
+if(!result.value.trim()){
+showStatus("⚠️ Rien à télécharger.","error");
+return;
+}
+
+const blob=new Blob([result.value],{
+type:"text/plain;charset=utf-8"
+});
+
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+
+a.href=url;
+a.download="extraction-SIM-"+new Date().toISOString().slice(0,10)+".txt";
+
+a.click();
+URL.revokeObjectURL(url);
+
+showStatus("💾 Téléchargement terminé !","success");
+}
+
+function clearAll(){
+
+if(currentRequest) currentRequest.abort();
+
+result.value="";
+preview.src="";
+preview.style.display="none";
+fileInput.value="";
+
+showStatus("");
+}
+</script>
 </body>
-    </html>
+</html>

@@ -3,153 +3,453 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mon Extracteur de Texte</title>
+  <title>Extracteur Sim et Numéro</title>
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ============================================
+       FOND DÉGRADÉ ORANGE → NOIR
+       ============================================ */
     body {
       font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      padding: 40px 20px;
+      color: #f5f5f5;
+      background: linear-gradient(160deg,
+        #1a0f05 0%,
+        #2b1505 20%,
+        #0f0800 50%,
+        #0a0a0a 80%,
+        #000000 100%);
+      background-attachment: fixed;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Halo orange en haut */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 500px;
+      background: radial-gradient(ellipse,
+        rgba(255, 121, 0, 0.25) 0%,
+        rgba(205, 60, 20, 0.12) 40%,
+        transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Halo orange en bas */
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -250px;
+      right: -100px;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle,
+        rgba(255, 121, 0, 0.12) 0%,
+        transparent 65%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
       max-width: 700px;
       margin: 0 auto;
-      padding: 30px 20px;
-      background: #f9fafb;
-      color: #111;
+      position: relative;
+      z-index: 1;
     }
-    h1 { text-align: center; font-size: 1.8rem; }
-    .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+
+    /* ============================================
+       HEADER AVEC LOGO
+       ============================================ */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      width: 95px;
+      height: 95px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 8px 28px rgba(255, 121, 0, 0.55));
+      transition: transform 0.35s ease;
+    }
+
+    .logo:hover {
+      transform: scale(1.08) rotate(-6deg);
+    }
+
+    .header-text { text-align: left; }
+
+    h1 {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #FFA94D 0%, #FF7900 45%, #CD3C14 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+      text-align: left;
+      filter: drop-shadow(0 2px 12px rgba(255, 121, 0, 0.3));
+    }
+
+    .subtitle {
+      color: #a3a3a3;
+      font-size: 0.95rem;
+      text-align: left;
+      line-height: 1.4;
+    }
+
+    /* ============================================
+       ZONE DE DÉPÔT
+       ============================================ */
     #drop {
-      border: 3px dashed #cbd5e1;
-      background: white;
-      border-radius: 16px;
-      padding: 50px 20px;
+      border: 2px dashed #3f2a1a;
+      background: linear-gradient(145deg, #1a1208, #0f0a05);
+      border-radius: 20px;
+      padding: 60px 20px;
       text-align: center;
       cursor: pointer;
-      transition: 0.2s;
-      font-size: 1.1rem;
-      color: #64748b;
+      transition: all 0.3s ease;
+      font-size: 1.05rem;
+      color: #8a6a4d;
+      position: relative;
+      user-select: none;
+      box-shadow: inset 0 2px 15px rgba(0, 0, 0, 0.5);
     }
+
     #drop:hover, #drop.hover {
-      border-color: #2563eb;
-      background: #eff6ff;
-      color: #2563eb;
+      border-color: #FF7900;
+      background: linear-gradient(145deg, #2a1a0a, #1a0f05);
+      color: #FFA94D;
+      transform: translateY(-3px);
+      box-shadow:
+        inset 0 2px 15px rgba(0, 0, 0, 0.3),
+        0 12px 40px rgba(255, 121, 0, 0.3);
     }
-    #drop .icon { font-size: 3rem; display: block; margin-bottom: 10px; }
+
+    #drop .icon {
+      font-size: 3.5rem;
+      display: block;
+      margin-bottom: 15px;
+      filter: grayscale(0.2) sepia(0.3);
+      pointer-events: none;
+    }
+
     #preview {
       max-width: 100%;
       max-height: 300px;
-      border-radius: 8px;
-      margin-top: 20px;
+      border-radius: 12px;
+      margin: 20px auto 0;
       display: none;
+      border: 2px solid #3f2a1a;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
     }
+
+    /* ============================================
+       STATUT
+       ============================================ */
     .status {
       text-align: center;
       margin: 20px 0;
       font-weight: 600;
       min-height: 24px;
+      font-size: 0.95rem;
     }
-    .status.error { color: #dc2626; }
-    .status.success { color: #16a34a; }
-    textarea {
-      width: 100%;
-      min-height: 200px;
-      padding: 15px;
-      border: 2px solid #e2e8f0;
-      border-radius: 12px;
-      font-family: inherit;
-      font-size: 1rem;
-      resize: vertical;
-      margin-top: 20px;
+    .status.error { color: #ef4444; }
+    .status.success { color: #FF7900; }
+    .status.loading { color: #FFA94D; }
+
+    /* ============================================
+       LANGUE
+       ============================================ */
+    .lang-row {
+      margin: 25px 0 20px;
+      text-align: center;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .btn-row { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
-    button {
-      padding: 12px 20px;
-      border: none;
+    .lang-row label { font-weight: 600; color: #e5e5e5; }
+    #lang {
+      padding: 10px 16px;
       border-radius: 10px;
+      border: 2px solid #3f2a1a;
+      background: linear-gradient(145deg, #1a1208, #0f0a05);
+      color: #f5f5f5;
       font-size: 1rem;
-      font-weight: 600;
       cursor: pointer;
       transition: 0.2s;
     }
-    .btn-copy { background: #2563eb; color: white; flex: 1; }
-    .btn-copy:hover { background: #1d4ed8; }
-    .btn-clear { background: #e5e7eb; color: #374151; }
-    .btn-clear:hover { background: #d1d5db; }
-    footer { text-align: center; margin-top: 40px; color: #9ca3af; font-size: 0.85rem; }
+    #lang:hover, #lang:focus {
+      border-color: #FF7900;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.15);
+    }
+
+    /* ============================================
+       TEXTAREA
+       ============================================ */
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: 18px;
+      border: 2px solid #3f2a1a;
+      background: linear-gradient(145deg, #1a1208, #0f0a05);
+      color: #f5f5f5;
+      border-radius: 14px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      resize: vertical;
+      margin-top: 10px;
+      transition: 0.2s;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #FF7900;
+      box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.2);
+    }
+    textarea::placeholder { color: #6b4a2d; }
+
+    /* ============================================
+       BOUTONS
+       ============================================ */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 14px 22px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-copy {
+      background: linear-gradient(135deg, #FFA94D 0%, #FF7900 50%, #CD3C14 100%);
+      color: white;
+      flex: 1;
+      min-width: 160px;
+      box-shadow: 0 6px 24px rgba(255, 121, 0, 0.4);
+    }
+    .btn-copy:hover {
+      background: linear-gradient(135deg, #FFC078 0%, #FFA94D 50%, #FF7900 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(255, 121, 0, 0.6);
+    }
+    .btn-copy:active { transform: translateY(0); }
+
+    .btn-clear {
+      background: linear-gradient(145deg, #1a1208, #0f0a05);
+      color: #d4d4d4;
+      border: 2px solid #3f2a1a;
+      min-width: 130px;
+    }
+    .btn-clear:hover {
+      background: linear-gradient(145deg, #2a1a0a, #1a0f05);
+      border-color: #FF7900;
+      color: #FFA94D;
+      transform: translateY(-2px);
+    }
+
+    /* ============================================
+       FOOTER
+       ============================================ */
+    footer {
+      text-align: center;
+      margin-top: 50px;
+      color: #5a3d23;
+      font-size: 0.85rem;
+    }
+    footer a {
+      color: #FF7900;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+    footer a:hover { color: #FFA94D; text-decoration: underline; }
+
+    /* ============================================
+       RESPONSIVE
+       ============================================ */
+    @media (max-width: 500px) {
+      .header { flex-direction: column; gap: 14px; }
+      .header-text { text-align: center; }
+      h1 { font-size: 1.6rem; text-align: center; }
+      .subtitle { text-align: center; }
+      .logo { width: 80px; height: 80px; }
+      #drop { padding: 40px 15px; }
+      #drop .icon { font-size: 2.8rem; }
+      .btn-copy, .btn-clear { min-width: 100%; }
+      button { padding: 13px 18px; }
+    }
   </style>
 </head>
 <body>
 
-  <h1>📄 Mon Extracteur de Texte</h1>
-  <p class="subtitle">Extrayez le texte de vos images gratuitement</p>
+  <div class="container">
 
-  <div id="drop">
-    <span class="icon">📁</span>
-    Glissez une image ici<br>ou cliquez pour choisir un fichier
+    <!-- HEADER -->
+    <div class="header">
+      <svg class="logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="ciOrange" cx="35%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#FFA94D"/>
+            <stop offset="55%" stop-color="#FF7900"/>
+            <stop offset="100%" stop-color="#CD3C14"/>
+          </radialGradient>
+        </defs>
+
+        <circle cx="50" cy="55" r="38" fill="url(#ciOrange)"/>
+
+        <ellipse cx="37" cy="41" rx="9" ry="13"
+                 fill="rgba(255,255,255,0.28)"
+                 transform="rotate(-25 37 41)"/>
+
+        <path d="M50 20 Q 60 4, 76 10 Q 64 26, 50 20 Z" fill="#4ade80"/>
+
+        <rect x="48" y="13" width="4" height="9" rx="2" fill="#78350f"/>
+
+        <circle cx="62" cy="72" r="1.5" fill="rgba(205,60,20,0.35)"/>
+        <circle cx="38" cy="70" r="1.5" fill="rgba(205,60,20,0.35)"/>
+        <circle cx="55" cy="80" r="1.2" fill="rgba(205,60,20,0.3)"/>
+      </svg>
+
+      <div class="header-text">
+        <h1>Extracteur Sim et Numéro</h1>
+        <p class="subtitle">Extrayez les numéros de téléphone et SIM depuis une image</p>
+      </div>
+    </div>
+
+    <!-- Zone de dépôt -->
+    <div id="drop" role="button" tabindex="0" aria-label="Zone de dépôt d'image">
+      <span class="icon">📱</span>
+      Glissez une image ici<br>ou cliquez pour choisir un fichier
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*" style="display:none;">
+
+    <img id="preview" alt="Aperçu">
+
+    <!-- Langue -->
+    <div class="lang-row">
+      <label for="lang">Langue :</label>
+      <select id="lang">
+        <option value="fre">🇫🇷 Français</option>
+        <option value="eng">🇬🇧 Anglais</option>
+        <option 
+      </select>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <textarea id="result" placeholder="Les numéros extraits apparaîtront ici..."></textarea>
+
+    <div class="btn-row">
+      <button class="btn-copy" onclick="copyText()">📋 Copier le texte</button>
+      <button class="btn-clear" onclick="downloadText()">💾 Télécharger</button>
+      <button class="btn-clear" onclick="clearAll()">🗑️ Effacer</button>
+    </div>
+
+    <footer>
+      Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> ·
+      Vos images ne sont pas conservées
+    </footer>
+
   </div>
-
-  <input type="file" id="fileInput" accept="image/*" hidden>
-
-  <img id="preview" alt="Aperçu">
-
-  <div class="status" id="status"></div>
-
-  <textarea id="result" placeholder="Le texte extrait apparaîtra ici..."></textarea>
-
-  <div class="btn-row">
-    <button class="btn-copy" onclick="copyText()">📋 Copier le texte</button>
-    <button class="btn-clear" onclick="clearAll()">🗑️ Effacer</button>
-  </div>
-
-  <footer>
-    Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> · 
-    Vos images ne sont pas conservées
-  </footer>
 
   <script>
-    // ⚠️ REMPLACE LA LIGNE CI-DESSOUS PAR TA PROPRE CLÉ API
-    const API_KEY = - [ ] 'K8129081870315288957';
+    // ============================================================
+    // ⚠️ REMPLACE PAR TA CLÉ API OCR.space
+    // ============================================================
+    const API_KEY = 'K8129081870315288957';
 
-    const drop = document.getElementById('drop');
-    const fileInput = document.getElementById('fileInput');
-    const preview = document.getElementById('preview');
-    const status = document.getElementById('status');
-    const result = document.getElementById('result');
+    const drop       = document.getElementById('drop');
+    const fileInput  = document.getElementById('fileInput');
+    const preview    = document.getElementById('preview');
+    const statusEl   = document.getElementById('status');
+    const result     = document.getElementById('result');
+    const langSelect = document.getElementById('lang');
+
+    console.log('✅ Script chargé');
+    console.log('🔑 Clé API :', API_KEY === 'K8129081870315288957' ? '❌ NON CONFIGURÉE' : '✅ configurée');
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+      document.body.addEventListener(evt, e => e.preventDefault(), false);
+      document.body.addEventListener(evt, e => e.stopPropagation(), false);
+    });
 
     drop.addEventListener('click', () => fileInput.click());
 
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+    });
+
     drop.addEventListener('dragover', (e) => {
       e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'copy';
       drop.classList.add('hover');
     });
 
-    drop.addEventListener('dragleave', () => {
+    drop.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       drop.classList.remove('hover');
     });
 
     drop.addEventListener('drop', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       drop.classList.remove('hover');
+      console.log('📥 Drop détecté, fichiers :', e.dataTransfer.files.length);
       if (e.dataTransfer.files.length > 0) {
         handleFile(e.dataTransfer.files[0]);
+      } else {
+        showStatus('❌ Aucun fichier détecté. Réessayez.', 'error');
       }
     });
 
     fileInput.addEventListener('change', () => {
-      if (fileInput.files.length > 0) {
-        handleFile(fileInput.files[0]);
-      }
+      if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
     });
 
     function handleFile(file) {
-      if (!file.type.startsWith('image/')) {
-        showStatus('❌ Veuillez choisir une image.', 'error');
+      console.log('📄 Fichier :', file.name, file.type, file.size);
+
+      if (!file.type || !file.type.startsWith('image/')) {
+        showStatus('❌ Veuillez choisir une image (JPG, PNG, GIF, WEBP).', 'error');
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
-        showStatus('❌ Image trop lourde (max 5 Mo).', 'error');
+        showStatus('❌ Image trop lourde (max 5 Mo). Compressez-la sur squoosh.app.', 'error');
         return;
       }
 
-      // Aperçu
       const reader = new FileReader();
       reader.onload = (e) => {
         preview.src = e.target.result;
@@ -157,31 +457,36 @@
       };
       reader.readAsDataURL(file);
 
-      // Envoi à l'API
-      showStatus('⏳ Extraction en cours...', '');
+      if (API_KEY === 'COLLE_TA_CLE_ICI' || !API_KEY.trim()) {
+        showStatus('⚠️ Clé API manquante. Ajoutez-la dans le code (variable API_KEY).', 'error');
+        console.error('❌ Clé API non configurée');
+        return;
+      }
+
+      showStatus('⏳ Extraction en cours...', 'loading');
       result.value = '';
 
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('language', 'fre'); // français
+      formData.append('language', langSelect.value);
       formData.append('isOverlayRequired', 'false');
-      formData.append('OCREngine', '2'); // moteur plus précis
+      formData.append('OCREngine', '2');
 
       fetch('https://api.ocr.space/parse/image', {
         method: 'POST',
         headers: { 'apikey': API_KEY },
         body: formData
       })
-      .then(response => response.json())
+      .then(r => { console.log('📡 HTTP :', r.status); return r.json(); })
       .then(data => {
+        console.log('📦 Réponse :', data);
         if (data.IsErroredOnProcessing) {
-          const msg = Array.isArray(data.ErrorMessage) 
-            ? data.ErrorMessage.join(' ') 
-            : data.ErrorMessage;
+          const msg = Array.isArray(data.ErrorMessage)
+            ? data.ErrorMessage.join(' ') : data.ErrorMessage;
           showStatus('❌ ' + (msg || 'Erreur de traitement'), 'error');
           return;
         }
-        const text = data.ParsedResults?.[0]?.ParsedText;
+        const text = data.ParsedResults && data.ParsedResults[0] && data.ParsedResults[0].ParsedText;
         if (text && text.trim()) {
           result.value = text.trim();
           showStatus('✅ Texte extrait avec succès !', 'success');
@@ -190,23 +495,35 @@
         }
       })
       .catch(err => {
+        console.error('❌ Erreur :', err);
         showStatus('❌ Erreur réseau : ' + err.message, 'error');
       });
     }
 
     function showStatus(msg, type) {
-      status.textContent = msg;
-      status.className = 'status ' + (type || '');
+      statusEl.textContent = msg;
+      statusEl.className = 'status ' + (type || '');
     }
 
     function copyText() {
-      if (!result.value.trim()) {
-        showStatus('⚠️ Rien à copier.', 'error');
-        return;
-      }
+      if (!result.value.trim()) { showStatus('⚠️ Rien à copier.', 'error'); return; }
       navigator.clipboard.writeText(result.value)
         .then(() => showStatus('📋 Texte copié !', 'success'))
         .catch(() => showStatus('❌ Copie impossible.', 'error'));
+    }
+
+    function downloadText() {
+      if (!result.value.trim()) { showStatus('⚠️ Rien à télécharger.', 'error'); return; }
+      const blob = new Blob([result.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'numeros-extraits-' + new Date().toISOString().slice(0, 10) + '.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showStatus('💾 Fichier téléchargé !', 'success');
     }
 
     function clearAll() {

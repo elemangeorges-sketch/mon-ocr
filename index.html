@@ -260,24 +260,39 @@ $('btn-clr').onclick = () => {
   ['l-sim','l-num','l-lsi'].forEach(id => $(id).innerHTML = '');
 };
 
+// LOGIQUES D'EXTRACTION (Corrigées)
 function exSIM(t) {
-  const res = []; const m = t.match(/([\d][\d\s.\-()]{17,25}[\dFf])/g) || [];
-  m.forEach(x => { const s = x.trim(); if (s.startsWith('89') && /[Ff]$/.test(s)) { const p = s.replace(/[\s.\-()]/g, '').toUpperCase(); if (p.length === 20 && /^89\d{17}F$/.test(p)) res.push({ v: p, c: s === p ? 100 : 85 }); }});
+  const res = []; 
+  const m = t.match(/([\d][\d\s.\-()]{17,25}[\dFf])/g) || [];
+  m.forEach(x => { 
+    const s = x.trim(); 
+    if (s.startsWith('89') && /[Ff]$/.test(s)) { 
+      const p = s.replace(/[\s.\-()]/g, '').toUpperCase(); 
+      if (p.length === 20 && /^89\d{17}F$/.test(p)) res.push({ v: p, c: s === p ? 100 : 85 }); 
+    }
+  });
   return Array.from(new Set(res.map(JSON.stringify))).map(JSON.parse);
 }
 
 function exNUM(t) {
-  const res = []; const cleanText = t.replace(/[^\d]/g, ''); 
+  const res = []; 
+  const cleanText = t.replace(/[^\d]/g, ''); 
   for (let i = 0; i <= cleanText.length - 10; i++) {
     const bloc = cleanText.substring(i, i + 10);
-    if (bloc.startsWith('27') || bloc.startsWith('07')) res.push({ v: bloc, c: 95 });
+    if (bloc.startsWith('27') || bloc.startsWith('07')) {
+      res.push({ v: bloc, c: 95 });
+    }
   }
   return Array.from(new Set(res.map(JSON.stringify))).map(JSON.parse);
 }
 
 function exLSI(t) {
-  const res = []; const m = t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi) || [];
-  m.forEach(x => { const p = x.toUpperCase(); res.push({ v: p, c: x === p ? 100 : 90 }); });
+  const res = []; 
+  const m = t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi) || [];
+  m.forEach(x => { 
+    const p = x.toUpperCase(); 
+    res.push({ v: p, c: x === p ? 100 : 90 }); 
+  });
   return Array.from(new Set(res.map(JSON.stringify))).map(JSON.parse);
 }
 </script>

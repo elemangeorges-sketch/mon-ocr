@@ -1,433 +1,226 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ADV FMI - Extracteur Intelligent</title>
-  
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FF7900'/%3E%3Cstop offset='1' stop-color='%23CD3C14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='27' font-family='Arial,sans-serif' font-size='14' font-weight='900' fill='white' text-anchor='middle'%3EADV%3C/text%3E%3Ctext x='32' y='46' font-family='Arial,sans-serif' font-size='18' font-weight='900' fill='white' text-anchor='middle'%3EFMI%3C/text%3E%3C/svg%3E">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-  <style>
-    :root {
-      --bg-base: #09090b; --bg-surface: #18181b; --bg-surface-hover: #27272a;
-      --primary: #f97316; --primary-hover: #ea580c; --primary-light: rgba(249, 115, 22, 0.15);
-      --text-main: #f8fafc; --text-muted: #94a3b8; --border: #27272a; --border-light: #3f3f46;
-      --radius-lg: 16px; --radius-md: 12px; --radius-sm: 8px;
-      --shadow-glow: 0 0 20px rgba(249, 115, 22, 0.3); --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Inter', system-ui, sans-serif; background-color: var(--bg-base); color: var(--text-main);
-      min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem;
-      background-image: radial-gradient(circle at 15% 50%, rgba(249, 115, 22, 0.08), transparent 25%), radial-gradient(circle at 85% 30%, rgba(205, 60, 20, 0.05), transparent 25%);
-      background-attachment: fixed; -webkit-font-smoothing: antialiased;
-    }
-    .app-container { width: 100%; max-width: 800px; display: flex; flex-direction: column; gap: 1.5rem; animation: fadeIn 0.6s ease-out; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    
-    header { display: flex; align-items: center; gap: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
-    .logo-box { background: linear-gradient(135deg, var(--primary), #cd3c14); padding: 1rem 1.5rem; border-radius: var(--radius-md); font-weight: 900; font-size: 1.75rem; color: white; box-shadow: 0 8px 20px rgba(249, 115, 22, 0.4); text-transform: uppercase; }
-    .header-titles h1 { font-size: 2rem; font-weight: 800; background: linear-gradient(to right, #fff, #a1a1aa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .header-titles p { color: var(--text-muted); font-size: 0.95rem; font-weight: 500; }
-
-    /* Menu déroulant moteur */
-    .engine-selector { display: flex; align-items: center; gap: 1rem; background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border); }
-    .engine-selector label { font-weight: 600; color: var(--text-muted); font-size: 0.9rem; }
-    .engine-selector select { flex: 1; padding: 0.75rem; border-radius: var(--radius-sm); background: var(--bg-base); color: white; border: 1px solid var(--border-light); font-family: inherit; font-weight: 600; cursor: pointer; outline: none; }
-    .engine-selector select:focus { border-color: var(--primary); }
-
-    .dropzone { background-color: var(--bg-surface); border: 2px dashed var(--border-light); border-radius: var(--radius-lg); padding: 3rem 2rem; text-align: center; cursor: pointer; transition: var(--transition); }
-    .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background-color: var(--primary-light); box-shadow: var(--shadow-glow); }
-    .dropzone-icon { font-size: 3rem; margin-bottom: 1rem; display: inline-block; }
-    .dropzone-text { font-weight: 600; font-size: 1.1rem; margin-bottom: 0.5rem; }
-    .dropzone-subtext { color: var(--text-muted); font-size: 0.9rem; }
-    #image-preview { display: none; max-width: 100%; max-height: 250px; border-radius: var(--radius-sm); margin-top: 1.5rem; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
-
-    .status-bar { display: none; padding: 1rem; border-radius: var(--radius-md); font-weight: 500; text-align: center; gap: 0.5rem; }
-    .status-bar.error { background: rgba(239, 68, 68, 0.1); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.2); }
-    .status-bar.success { background: rgba(34, 197, 94, 0.1); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.2); }
-    .status-bar.loading { background: var(--primary-light); color: var(--primary); border: 1px solid rgba(249, 115, 22, 0.3); display: flex; justify-content: center; }
-    .spinner { width: 18px; height: 18px; border: 2px solid rgba(249, 115, 22, 0.3); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .workspace { display: none; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; animation: fadeIn 0.4s ease-out; }
-    .compliance-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; background: #111113; border-bottom: 1px solid var(--border); }
-    .compliance-title { font-size: 0.9rem; font-weight: 600; color: var(--text-muted); }
-    .compliance-score { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 1.1rem; color: var(--primary); }
-    .compliance-bar-bg { width: 100px; height: 6px; background: var(--border-light); border-radius: 3px; overflow: hidden; }
-    .compliance-bar-fill { height: 100%; background: var(--primary); border-radius: 3px; transition: width 0.8s; width: 0%; }
-
-    .tabs-header { display: flex; background: #111113; border-bottom: 1px solid var(--border); padding: 0.5rem 0.5rem 0; gap: 0.5rem; overflow-x: auto; }
-    .tab-btn { flex: 1; background: transparent; border: none; padding: 1rem; color: var(--text-muted); font-weight: 600; font-size: 0.9rem; cursor: pointer; border-radius: var(--radius-sm) var(--radius-sm) 0 0; display: flex; align-items: center; justify-content: center; gap: 0.5rem; white-space: nowrap; }
-    .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.03); }
-    .tab-btn.active { background: var(--bg-surface); color: var(--primary); border-top: 2px solid var(--primary); border-left: 1px solid var(--border); border-right: 1px solid var(--border); margin-bottom: -1px; }
-    .tab-icon { width: 18px; height: 18px; fill: currentColor; }
-    .badge { background: var(--primary-light); color: var(--primary); padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
-    .tab-btn.active .badge { background: var(--primary); color: white; }
-
-    .tab-panel { display: none; padding: 1.5rem; }
-    .tab-panel.active { display: block; }
-    .result-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 250px; overflow-y: auto; background: #09090b; border: 1px solid var(--border); padding: 1rem; border-radius: var(--radius-md); }
-    .result-item { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: var(--bg-surface-hover); border-radius: var(--radius-sm); font-family: 'Consolas', monospace; font-size: 0.95rem; border-left: 3px solid var(--primary); }
-    .result-value { color: var(--text-main); font-weight: 500; }
-    .result-confidence { font-size: 0.8rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
-    .conf-high { background: rgba(34, 197, 94, 0.15); color: #86efac; }
-    .conf-med { background: rgba(234, 179, 8, 0.15); color: #fde047; }
-    .empty-state { text-align: center; color: var(--text-muted); font-style: italic; font-size: 0.9rem; padding: 1rem; }
-
-    .actions-bar { display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
-    .btn { padding: 0.875rem 1.5rem; border: none; border-radius: var(--radius-md); font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; transition: var(--transition); }
-    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-hover)); color: white; flex: 1; }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(249, 115, 22, 0.5); }
-    .btn-secondary { background: transparent; color: var(--text-main); border: 1px solid var(--border); }
-    .btn-secondary:hover { background: var(--bg-surface-hover); }
-
-    @media (max-width: 600px) {
-      header { flex-direction: column; text-align: center; }
-      .engine-selector { flex-direction: column; align-items: stretch; }
-      .actions-bar { flex-direction: column; }
-      .btn { width: 100%; }
-      .tab-btn { font-size: 0.8rem; padding: 0.8rem 0.5rem; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADV FMI - Extracteur Intelligent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f97316'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='24' font-weight='bold' fill='white' text-anchor='middle'%3EAF%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#09090b;--sur:#18181b;--hov:#27272a;--pri:#f97316;--pri-h:#ea580c;--txt:#f8fafc;--mut:#94a3b8;--bor:#27272a;--bor-l:#3f3f46}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;display:flex;justify-content:center;padding:2rem 1rem;background-image:radial-gradient(circle at 15% 50%,rgba(249,115,22,.08),transparent 25%),radial-gradient(circle at 85% 30%,rgba(205,60,20,.05),transparent 25%)}
+.app{width:100%;max-width:800px;display:flex;flex-direction:column;gap:1.5rem}
+header{display:flex;align-items:center;gap:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--bor)}
+.logo{background:linear-gradient(135deg,var(--pri),#cd3c14);padding:1rem 1.5rem;border-radius:12px;font-weight:800;font-size:1.5rem;color:#fff;box-shadow:0 8px 20px rgba(249,115,22,.4)}
+h1{font-size:1.8rem;font-weight:800;background:linear-gradient(to right,#fff,#a1a1aa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{color:var(--mut);font-size:.9rem}
+.engine{display:flex;flex-direction:column;gap:.75rem;background:var(--sur);padding:1rem;border-radius:12px;border:1px solid var(--bor)}
+.engine-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.engine-row label{min-width:120px;font-size:.9rem;color:var(--mut);font-weight:600}
+.engine select,.engine input{flex:1;min-width:200px;padding:.7rem;border-radius:8px;background:var(--bg);color:#fff;border:1px solid var(--bor-l);font-family:inherit}
+.engine select{cursor:pointer}
+.drop{background:var(--sur);border:2px dashed var(--bor-l);border-radius:16px;padding:3rem 2rem;text-align:center;cursor:pointer;transition:.3s}
+.drop:hover,.drop.drag{border-color:var(--pri);background:rgba(249,115,22,.1)}
+.drop span{font-size:3rem;display:block;margin-bottom:1rem}
+#preview{display:none;max-width:100%;max-height:250px;border-radius:8px;margin-top:1.5rem;margin-left:auto;margin-right:auto}
+.status{display:none;padding:1rem;border-radius:12px;font-weight:600;text-align:center}
+.status.err{background:rgba(239,68,68,.1);color:#fca5a5;border:1px solid rgba(239,68,68,.2)}
+.status.ok{background:rgba(34,197,94,.1);color:#86efac;border:1px solid rgba(34,197,94,.2)}
+.status.load{background:rgba(249,115,22,.15);color:var(--pri);border:1px solid rgba(249,115,22,.3);display:flex;justify-content:center;gap:.5rem}
+.spinner{width:18px;height:18px;border:2px solid rgba(249,115,22,.3);border-top-color:var(--pri);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.work{display:none;background:var(--sur);border:1px solid var(--bor);border-radius:16px;overflow:hidden}
+.comp{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;background:#111113;border-bottom:1px solid var(--bor)}
+.comp-t{font-size:.9rem;font-weight:600;color:var(--mut)}
+.comp-s{display:flex;align-items:center;gap:.5rem;font-weight:800;font-size:1.1rem;color:var(--pri)}
+.comp-bg{width:100px;height:6px;background:var(--bor-l);border-radius:3px;overflow:hidden}
+.comp-f{height:100%;background:var(--pri);width:0%;transition:width .8s}
+.tabs{display:flex;background:#111113;border-bottom:1px solid var(--bor);padding:.5rem .5rem 0;gap:.5rem;overflow-x:auto}
+.tab{flex:1;background:none;border:none;padding:1rem;color:var(--mut);font-weight:600;cursor:pointer;border-radius:8px 8px 0 0;display:flex;justify-content:center;gap:.5rem;white-space:nowrap}
+.tab.active{background:var(--sur);color:var(--pri);border-top:2px solid var(--pri);border-left:1px solid var(--bor);border-right:1px solid var(--bor);margin-bottom:-1px}
+.badge{background:rgba(249,115,22,.15);color:var(--pri);padding:2px 8px;border-radius:10px;font-size:.75rem;font-weight:700}
+.tab.active .badge{background:var(--pri);color:#fff}
+.panel{display:none;padding:1.5rem}
+.panel.active{display:block}
+.list{display:flex;flex-direction:column;gap:.5rem;max-height:250px;overflow-y:auto;background:var(--bg);border:1px solid var(--bor);padding:1rem;border-radius:12px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:var(--hov);border-radius:8px;font-family:monospace;border-left:3px solid var(--pri)}
+.conf{font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:10px}
+.c-h{background:rgba(34,197,94,.15);color:#86efac}
+.c-m{background:rgba(234,179,8,.15);color:#fde047}
+.empty{text-align:center;color:var(--mut);font-style:italic;padding:1rem}
+.actions{display:flex;gap:1rem;margin-top:1.5rem;flex-wrap:wrap}
+.btn{padding:.8rem 1.5rem;border:none;border-radius:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.5rem;transition:.2s}
+.b-pri{background:linear-gradient(135deg,var(--pri),var(--pri-h));color:#fff;flex:1;box-shadow:0 4px 15px rgba(249,115,22,.3)}
+.b-pri:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(249,115,22,.5)}
+.b-sec{background:none;color:var(--txt);border:1px solid var(--bor)}
+.b-sec:hover{background:var(--hov)}
+@media(max-width:600px){header{flex-direction:column;text-align:center}.actions{flex-direction:column}.btn{width:100%}.tab{padding:.8rem .5rem;font-size:.8rem}}
+</style>
 </head>
 <body>
-
-  <div class="app-container">
-    <header>
-      <div class="logo-box">ADV FMI</div>
-      <div class="header-titles">
-        <h1>Extracteur Intelligent</h1>
-        <p>Solution d'extraction de données SIM, LSI et Numéros</p>
-      </div>
-    </header>
-
-    <!-- 🌟 NOUVEAU : Choix du moteur -->
-    <div class="engine-selector">
-      <label for="engine">Moteur d'extraction :</label>
+<div class="app">
+  <header>
+    <div class="logo">ADV FMI</div>
+    <div>
+      <h1>Extracteur Intelligent</h1>
+      <div class="sub">Extrayez les données SIM, LSI et Numéros</div>
+    </div>
+  </header>
+  <div class="engine">
+    <div class="engine-row">
+      <label for="engine">Moteur :</label>
       <select id="engine">
-        <option value="ocrspace">OCR.space (Classique - Gratuit)</option>
-        <option value="gemini">Gemini IA (Recommandé pour manuscrit/photos)</option>
+        <option value="gemini">Gemini IA (Recommandé)</option>
+        <option value="ocrspace">OCR.space (Standard)</option>
       </select>
     </div>
-
-    <div class="dropzone" id="dropzone">
-      <span class="dropzone-icon">📸</span>
-      <div class="dropzone-text">Glissez-déposez votre image ici</div>
-      <div class="dropzone-subtext">ou cliquez pour parcourir vos fichiers</div>
-      <input type="file" id="file-input" accept="image/*" style="display: none;">
-      <img id="image-preview" alt="Aperçu">
+    <div class="engine-row" id="row-gemini">
+      <label for="key-gemini">Clé Gemini :</label>
+      <input type="password" id="key-gemini" placeholder="Collez votre clé API Gemini" autocomplete="off">
     </div>
-
-    <div class="status-bar" id="status-bar"></div>
-
-    <div class="workspace" id="workspace">
-      <div class="compliance-header">
-        <div class="compliance-title">Taux de réussite global</div>
-        <div class="compliance-score">
-          <span id="compliance-text">0%</span>
-          <div class="compliance-bar-bg"><div class="compliance-bar-fill" id="compliance-bar"></div></div>
-        </div>
-      </div>
-
-      <div class="tabs-header">
-        <button class="tab-btn active" data-target="tab-sim">
-          <svg class="tab-icon" viewBox="0 0 24 24"><path d="M18 2H8C6.9 2 6 2.9 6 4V20C6 21.1 6.9 22 8 22H18C19.1 22 20 21.1 20 20V4C20 2.9 19.1 2 18 2ZM10 19H8V17H10V19ZM10 15H8V13H10V15ZM10 11H8V9H10V11ZM10 7H8V5H10V7ZM16 19H12V17H16V19ZM16 15H12V13H16V15ZM16 11H12V9H16V11ZM16 7H12V5H16V7Z"/></svg>
-          Réf. SIM <span class="badge" id="badge-sim">0</span>
-        </button>
-        <button class="tab-btn" data-target="tab-num">📞 Numéros <span class="badge" id="badge-num">0</span></button>
-        <button class="tab-btn" data-target="tab-lsi">🔖 LSI / LS <span class="badge" id="badge-lsi">0</span></button>
-      </div>
-
-      <div class="tab-panel active" id="tab-sim"><div class="result-list" id="list-sim"><div class="empty-state">Aucune référence SIM détectée.</div></div></div>
-      <div class="tab-panel" id="tab-num"><div class="result-list" id="list-num"><div class="empty-state">Aucun numéro détecté.</div></div></div>
-      <div class="tab-panel" id="tab-lsi"><div class="result-list" id="list-lsi"><div class="empty-state">Aucune référence LSI détectée.</div></div></div>
-
-      <div style="padding: 0 1.5rem 1.5rem 1.5rem;">
-        <div class="actions-bar">
-          <button class="btn btn-primary" id="btn-copy">📋 Copier l'onglet actif</button>
-          <button class="btn btn-secondary" id="btn-download">💾 Télécharger</button>
-          <button class="btn btn-secondary" id="btn-clear">🗑️ Effacer</button>
-        </div>
+    <div class="engine-row" id="row-ocr" style="display:none">
+      <label for="key-ocr">Clé OCR.space :</label>
+      <input type="password" id="key-ocr" placeholder="Collez votre clé API OCR.space" autocomplete="off">
+    </div>
+  </div>
+  <div class="drop" id="drop">
+    <span>📸</span>
+    <b>Glissez votre image ici</b><br>
+    <small style="color:var(--mut)">ou cliquez pour choisir un fichier</small>
+    <input type="file" id="file" accept="image/*" hidden>
+    <img id="preview" alt="Aperçu">
+  </div>
+  <div class="status" id="status"></div>
+  <div class="work" id="ws">
+    <div class="comp">
+      <div class="comp-t">Taux de réussite</div>
+      <div class="comp-s"><span id="comp-t">0%</span><div class="comp-bg"><div class="comp-f" id="comp-f"></div></div></div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-target="t-sim">📇 SIM <span class="badge" id="b-sim">0</span></button>
+      <button class="tab" data-target="t-num">📞 Numéros <span class="badge" id="b-num">0</span></button>
+      <button class="tab" data-target="t-lsi">🔖 LSI/LS <span class="badge" id="b-lsi">0</span></button>
+    </div>
+    <div class="panel active" id="t-sim"><div class="list" id="l-sim"><div class="empty">Aucune donnée</div></div></div>
+    <div class="panel" id="t-num"><div class="list" id="l-num"><div class="empty">Aucune donnée</div></div></div>
+    <div class="panel" id="t-lsi"><div class="list" id="l-lsi"><div class="empty">Aucune donnée</div></div></div>
+    <div style="padding:0 1.5rem 1.5rem">
+      <div class="actions">
+        <button class="btn b-pri" id="btn-copy">📋 Copier</button>
+        <button class="btn b-sec" id="btn-dl">💾 Télécharger</button>
+        <button class="btn b-sec" id="btn-clr">🗑️ Effacer</button>
       </div>
     </div>
   </div>
+</div>
 
-  <script>
-    // ==========================================
-    // ⚠️ CONFIGURE TES CLÉS API ICI
-    // ==========================================
-    const API_KEY_OCR_SPACE = 'K8129081870315288957'; // Ta clé actuelle
-    const API_KEY_GEMINI = 'COLLE_TA_CLE_GEMINI_ICI'; // 🌟 Remplace par ta clé gratuite AI Studio
+<script>
+const GEMINI_MODEL = 'gemini-2.5-flash';
+const $ = id => document.getElementById(id);
+const drop=$('drop'), file=$('file'), preview=$('preview'), status=$('status'), ws=$('ws');
 
-    // Éléments DOM
-    const engineSelect = document.getElementById('engine');
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('file-input');
-    const imagePreview = document.getElementById('image-preview');
-    const statusBar = document.getElementById('status-bar');
-    const workspace = document.getElementById('workspace');
-    const listSim = document.getElementById('list-sim');
-    const listNum = document.getElementById('list-num');
-    const listLsi = document.getElementById('list-lsi');
-    const badgeSim = document.getElementById('badge-sim');
-    const badgeNum = document.getElementById('badge-num');
-    const badgeLsi = document.getElementById('badge-lsi');
-    const complianceText = document.getElementById('compliance-text');
-    const complianceBar = document.getElementById('compliance-bar');
+function syncEngineFields(){
+  const isGemini = $('engine').value === 'gemini';
+  $('row-gemini').style.display = isGemini ? 'flex' : 'none';
+  $('row-ocr').style.display = isGemini ? 'none' : 'flex';
+}
+$('engine').onchange = syncEngineFields;
+syncEngineFields();
 
-    // Onglets
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.target).classList.add('active');
-      });
-    });
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab,.panel').forEach(e=>e.classList.remove('active'));
+  t.classList.add('active'); $(t.dataset.target).classList.add('active');
+});
 
-    // Drag & Drop
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
-      dropzone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); });
-    });
-    dropzone.addEventListener('dragover', () => dropzone.classList.add('dragover'));
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-    dropzone.addEventListener('drop', (e) => {
-      dropzone.classList.remove('dragover');
-      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
-    });
-    dropzone.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
+['dragover','dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();ev.stopPropagation()}));
+drop.addEventListener('dragover',()=>drop.classList.add('drag'));
+drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+drop.addEventListener('drop',e=>{drop.classList.remove('drag'); if(e.dataTransfer.files.length) handle(e.dataTransfer.files[0])});
+drop.onclick=()=>file.click();
+file.onchange=()=>{if(file.files.length) handle(file.files[0])};
 
-    async function handleFile(file) {
-      if (!file.type.startsWith('image/')) return showStatus('Veuillez sélectionner une image.', 'error');
-      if (file.size > 5 * 1024 * 1024) return showStatus('Image trop lourde (max 5 Mo).', 'error');
+async function handle(f){
+  if(!f.type.startsWith('image/')) return msg('Image invalide.','err');
+  const r=new FileReader(); r.onload=e=>{preview.src=e.target.result;preview.style.display='block'}; r.readAsDataURL(f);
+  msg('Analyse en cours...','load'); ws.style.display='none';
+  try{
+    let txt = $('engine').value==='gemini' ? await gemini(f) : await ocr(f);
+    process(txt);
+  }catch(e){msg(e.message,'err')}
+}
 
-      const reader = new FileReader();
-      reader.onload = (e) => { imagePreview.src = e.target.result; imagePreview.style.display = 'block'; };
-      reader.readAsDataURL(file);
+async function gemini(f){
+  const key = $('key-gemini').value.trim();
+  if(!key) throw new Error('Veuillez saisir votre clé API Gemini.');
+  const b64 = await new Promise((r,rej)=>{const rd=new FileReader();rd.onload=()=>r(rd.result.split(',')[1]);rd.onerror=()=>rej(new Error('Lecture image impossible'));rd.readAsDataURL(f)});
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,{
+    method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{parts:[{text:"Extrais tout le texte de cette image sans rien sauter, chiffre par chiffre."},{inline_data:{mime_type:f.type,data:b64}}]}]})
+  });
+  if(!res.ok) throw new Error('Erreur API Gemini');
+  const d = await res.json(); return d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
 
-      showStatus('Analyse en cours...', 'loading');
-      workspace.style.display = 'none';
+async function ocr(f){
+  const key = $('key-ocr').value.trim();
+  if(!key) throw new Error('Veuillez saisir votre clé API OCR.space.');
+  const fd=new FormData(); fd.append('file',f); fd.append('language','fre'); fd.append('OCREngine','2');
+  const res=await fetch('https://api.ocr.space/parse/image',{method:'POST',headers:{'apikey':key},body:fd});
+  const d=await res.json(); if(d.IsErroredOnProcessing) throw new Error('Erreur OCR'); return d.ParsedResults?.[0]?.ParsedText || '';
+}
 
-      const selectedEngine = engineSelect.value;
+function process(txt){
+  if(!txt || !txt.trim()) return msg('Aucun texte détecté.','err');
+  const s=exSIM(txt), n=exNUM(txt), l=exLSI(txt), all=[...s,...n,...l];
+  const score = all.length ? Math.round(all.reduce((a,c)=>a+c.c,0)/all.length) : 0;
 
-      try {
-        let extractedText = '';
+  $('comp-t').textContent=score+'%'; $('comp-f').style.width=score+'%';
+  $('comp-f').style.background = score<50?'#ef4444':score<80?'#eab308':'var(--pri)';
+  $('comp-t').style.color = score<50?'#ef4444':score<80?'#eab308':'var(--pri)';
 
-        if (selectedEngine === 'gemini') {
-          if (API_KEY_GEMINI === 'COLLE_TA_CLE_GEMINI_ICI') {
-            throw new Error('Clé API Gemini manquante. Modifie le code avec ta clé AI Studio.');
-          }
-          extractedText = await callGeminiVision(file);
-        } else {
-          extractedText = await callOCRspace(file);
-        }
+  render('l-sim', s, 'Aucune SIM'); $('b-sim').textContent=s.length;
+  render('l-num', n, 'Aucun numéro'); $('b-num').textContent=n.length;
+  render('l-lsi', l, 'Aucune LSI'); $('b-lsi').textContent=l.length;
 
-        processResults(extractedText);
+  ws.style.display='block';
+  if(n.length) document.querySelector('[data-target="t-num"]').click();
+  else if(l.length) document.querySelector('[data-target="t-lsi"]').click();
+  else document.querySelector('[data-target="t-sim"]').click();
 
-      } catch (err) {
-        showStatus(err.message, 'error');
-      }
-    }
+  if(all.length){ msg('Extraction réussie !','ok'); setTimeout(()=>status.style.display='none',4000); }
+  else msg('Aucune donnée reconnue.','err');
+}
 
-    // 🌟 APPEL À L'IA GEMINI (Vision)
-    async function callGeminiVision(file) {
-      const base64Data = await fileToBase64(file);
-      const mimeType = file.type;
+function render(id, items, empty){
+  const el=$(id); el.innerHTML='';
+  if(!items.length){ el.innerHTML=`<div class="empty">${empty}</div>`; return; }
+  items.forEach(i=>{
+    el.innerHTML += `<div class="item"><span>${i.v}</span><span class="conf ${i.c>=90?'c-h':'c-m'}">${i.c}% fiable</span></div>`;
+  });
+}
 
-      const prompt = `Tu es un OCR ultra-précis. Lis attentivement cette image et extrais TOUT le texte visible. 
-      Ne résume pas, ne saute aucune ligne. Si tu vois des numéros de téléphone, des références de cartes SIM ou des codes, retranscris-les exactement comme ils apparaissent, chiffre par chiffre.`;
+function exSIM(t){
+  const res=[]; const m=t.match(/([\d][\d\s.\-()]{17,25}[\dFf])/g)||[];
+  m.forEach(x=>{ const s=x.trim(); if(s.startsWith('89') && /[Ff]$/.test(s)){ const p=s.replace(/[\s.\-()]/g,'').toUpperCase(); if(p.length===20&&/^89\d{17}F$/.test(p)) res.push({v:p,c:s===p?100:85}); }});
+  return res;
+}
+function exNUM(t){
+  const res=[]; const m=t.replace(/\D/g,'').match(/\d{10}/g)||[];
+  m.forEach(x=>{ if(x.startsWith('27')||x.startsWith('07')) res.push({v:x,c:95}); }); return res;
+}
+function exLSI(t){
+  const res=[]; const m=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];
+  m.forEach(x=>{ const p=x.toUpperCase(); res.push({v:p,c:x===p?100:90}); }); return res;
+}
 
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY_GEMINI}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: mimeType, data: base64Data } }
-            ]
-          }]
-        })
-      });
+function msg(txt, type){ status.textContent=txt; status.className=`status ${type}`; status.style.display='flex'; if(type==='load') status.innerHTML=`<div class="spinner"></div> ${txt}`; }
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error('Erreur Gemini : ' + (errorData.error?.message || 'Vérifie ta clé API'));
-      }
+function getTxt(){ return [...document.querySelector('.panel.active').querySelectorAll('.item span:first-child')].map(e=>e.textContent).join('\n'); }
 
-      const data = await response.json();
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    }
-
-    // APPEL À OCR.SPACE (Ancien moteur)
-    async function callOCRspace(file) {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('language', 'fre');
-      formData.append('OCREngine', '2');
-      formData.append('scale', 'true');
-
-      const response = await fetch('https://api.ocr.space/parse/image', {
-        method: 'POST',
-        headers: { 'apikey': API_KEY_OCR_SPACE },
-        body: formData
-      });
-
-      const data = await response.json();
-      if (data.IsErroredOnProcessing) throw new Error(data.ErrorMessage[0] || 'Erreur OCR.space');
-      return data.ParsedResults?.[0]?.ParsedText || '';
-    }
-
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => resolve(reader.result.split(',')[1]);
-        reader.onerror = error => reject(error);
-      });
-    }
-
-    // ==========================================
-    // TRAITEMENT DES RÉSULTATS (Inchangé)
-    // ==========================================
-    function processResults(text) {
-      if (!text || !text.trim()) {
-        showStatus('Aucun texte détecté dans cette image.', 'error');
-        return;
-      }
-
-      const sims = extractSIM(text);
-      const nums = extractNUM(text);
-      const lsis = extractLSI(text);
-
-      const allItems = [...sims, ...nums, ...lsis];
-      let globalScore = 0;
-      if (allItems.length > 0) {
-        const sum = allItems.reduce((acc, curr) => acc + curr.confidence, 0);
-        globalScore = Math.round(sum / allItems.length);
-      }
-
-      updateCompliance(globalScore);
-      renderList(listSim, sims, 'Aucune référence SIM détectée.');
-      renderList(listNum, nums, 'Aucun numéro détecté.');
-      renderList(listLsi, lsis, 'Aucune référence LSI détectée.');
-
-      badgeSim.textContent = sims.length;
-      badgeNum.textContent = nums.length;
-      badgeLsi.textContent = lsis.length;
-
-      workspace.style.display = 'block';
-
-      if (nums.length > 0) document.querySelector('[data-target="tab-num"]').click();
-      else if (lsis.length > 0) document.querySelector('[data-target="tab-lsi"]').click();
-      else if (sims.length > 0) document.querySelector('[data-target="tab-sim"]').click();
-
-      if (allItems.length > 0) {
-        showStatus('Extraction terminée avec succès !', 'success');
-        setTimeout(() => statusBar.style.display = 'none', 4000);
-      } else {
-        showStatus('Aucune donnée reconnue (vérifie le format).', 'error');
-      }
-    }
-
-    function renderList(container, items, emptyMsg) {
-      container.innerHTML = '';
-      if (items.length === 0) {
-        container.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
-        return;
-      }
-      items.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'result-item';
-        let confClass = item.confidence >= 90 ? 'conf-high' : (item.confidence >= 70 ? 'conf-med' : 'conf-med');
-        div.innerHTML = `<span class="result-value">${item.value}</span><span class="result-confidence ${confClass}">${item.confidence}% fiable</span>`;
-        container.appendChild(div);
-      });
-    }
-
-    function updateCompliance(val) {
-      complianceText.textContent = `${val}%`;
-      complianceBar.style.width = `${val}%`;
-      complianceBar.style.background = val < 50 ? '#ef4444' : (val < 80 ? '#eab308' : 'var(--primary)');
-      complianceText.style.color = val < 50 ? '#ef4444' : (val < 80 ? '#eab308' : 'var(--primary)');
-    }
-
-    // LOGIQUES D'EXTRACTION (Inchangé)
-    function extractSIM(text) {
-      const res = [];
-      const clean = text.replace(/[\r\n]+/g, ' ');
-      const regex = /([\d][\d\s.\-()]{17,25}[\dFf])/g;
-      let m;
-      while ((m = regex.exec(clean)) !== null) {
-        const b = m[1].trim();
-        if (b.startsWith('89') && /[Ff]$/.test(b)) {
-          const p = b.replace(/[\s.\-()]/g, '').toUpperCase();
-          if (p.length === 20 && /^89\d{17}F$/.test(p)) res.push({ value: p, confidence: (b === p) ? 100 : 85 });
-        }
-      }
-      return res;
-    }
-
-    function extractNUM(text) {
-      const res = [];
-      const clean = text.replace(/\D/g, '');
-      const regex = /\d{10}/g;
-      let m;
-      while ((m = regex.exec(clean)) !== null) {
-        if (m[0].startsWith('27') || m[0].startsWith('07')) res.push({ value: m[0], confidence: 95 });
-      }
-      return res;
-    }
-
-    function extractLSI(text) {
-      const res = [];
-      const prefixes = ['SYTHD', 'BUVPN', 'VPNLL'];
-      const regex = /\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi;
-      let m;
-      while ((m = regex.exec(text)) !== null) {
-        const p = m[0].toUpperCase();
-        if (p.length === 11 && prefixes.some(pre => p.startsWith(pre))) res.push({ value: p, confidence: (m[0] === p) ? 100 : 90 });
-      }
-      return res;
-    }
-
-    function showStatus(msg, type) {
-      statusBar.textContent = msg;
-      statusBar.className = `status-bar ${type}`;
-      statusBar.style.display = 'flex';
-      if (type === 'loading') statusBar.innerHTML = `<div class="spinner"></div> ${msg}`;
-    }
-
-    // Boutons
-    function getActiveText() {
-      const activePanel = document.querySelector('.tab-panel.active');
-      const items = activePanel.querySelectorAll('.result-value');
-      let text = ""; items.forEach(item => text += item.textContent + "\n"); return text.trim();
-    }
-    document.getElementById('btn-copy').addEventListener('click', () => {
-      const txt = getActiveText(); if (!txt) return showStatus('Rien à copier.', 'error');
-      navigator.clipboard.writeText(txt).then(() => {
-        const btn = document.getElementById('btn-copy'); const originalText = btn.innerHTML;
-        btn.innerHTML = '✅ Copié !'; setTimeout(() => btn.innerHTML = originalText, 2000);
-      });
-    });
-    document.getElementById('btn-download').addEventListener('click', () => {
-      const txt = getActiveText(); if (!txt) return showStatus('Rien à télécharger.', 'error');
-      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob); const a = document.createElement('a');
-      a.href = url; a.download = `AdvFMI_export_${new Date().getTime()}.txt`; a.click(); URL.revokeObjectURL(url);
-    });
-    document.getElementById('btn-clear').addEventListener('click', () => {
-      imagePreview.style.display = 'none'; imagePreview.src = ''; fileInput.value = '';
-      workspace.style.display = 'none'; statusBar.style.display = 'none';
-      document.getElementById('list-sim').innerHTML = '<div class="empty-state">Aucune référence SIM détectée.</div>';
-      document.getElementById('list-num').innerHTML = '<div class="empty-state">Aucun numéro détecté.</div>';
-      document.getElementById('list-lsi').innerHTML = '<div class="empty-state">Aucune référence LSI détectée.</div>';
-      badgeSim.textContent = '0'; badgeNum.textContent = '0'; badgeLsi.textContent = '0';
-    });
-  </script>
+$('btn-copy').onclick=()=>{ const t=getTxt(); if(!t) return msg('Rien à copier.','err'); navigator.clipboard.writeText(t).then(()=>{ $('btn-copy').textContent='✅ Copié !'; setTimeout(()=>$('btn-copy').textContent='📋 Copier',2000); }); };
+$('btn-dl').onclick=()=>{ const t=getTxt(); if(!t) return msg('Rien à télécharger.','err'); const b=new Blob([t],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='AdvFMI_'+Date.now()+'.txt'; a.click(); };
+$('btn-clr').onclick=()=>{ preview.style.display='none'; preview.src=''; file.value=''; ws.style.display='none'; status.style.display='none'; ['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='<div class="empty">Aucune donnée</div>'); ['b-sim','b-num','b-lsi'].forEach(id=>$(id).textContent='0'); };
+</script>
 </body>
 </html>

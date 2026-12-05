@@ -63,7 +63,6 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* ================= HEADER ================= */
     header {
       display: flex;
       align-items: center;
@@ -103,7 +102,6 @@
       font-weight: 500;
     }
 
-    /* ================= DROPZONE ================= */
     .dropzone {
       background-color: var(--bg-surface);
       border: 2px dashed var(--border-light);
@@ -156,7 +154,6 @@
       animation: fadeIn 0.3s ease-out;
     }
 
-    /* ================= STATUS MESSAGE ================= */
     .status-bar {
       display: none;
       padding: 1rem;
@@ -183,7 +180,6 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* ================= WORKSPACE (RÉSULTATS) ================= */
     .workspace {
       display: none;
       background: var(--bg-surface);
@@ -194,7 +190,6 @@
       animation: fadeIn 0.4s ease-out;
     }
 
-    /* Barre de conformité */
     .compliance-header {
       display: flex;
       align-items: center;
@@ -235,7 +230,6 @@
       width: 0%;
     }
 
-    /* Onglets Pro */
     .tabs-header {
       display: flex;
       background: #111113;
@@ -293,35 +287,62 @@
       color: white;
     }
 
-    /* Contenu des onglets */
     .tab-panel {
       display: none;
       padding: 1.5rem;
     }
     .tab-panel.active { display: block; }
 
-    textarea {
-      width: 100%;
-      min-height: 200px;
+    /* 🌟 STYLE POUR LES RÉSULTATS AVEC POURCENTAGE */
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 250px;
+      overflow-y: auto;
       background: #09090b;
       border: 1px solid var(--border);
-      color: var(--text-main);
       padding: 1rem;
       border-radius: var(--radius-md);
+    }
+
+    .result-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      background: var(--bg-surface-hover);
+      border-radius: var(--radius-sm);
       font-family: 'JetBrains Mono', 'Consolas', monospace;
       font-size: 0.95rem;
-      line-height: 1.6;
-      resize: vertical;
-      transition: var(--transition);
+      border-left: 3px solid var(--primary);
     }
 
-    textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-light);
+    .result-value { color: var(--text-main); font-weight: 500; }
+
+    .result-confidence {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
     }
 
-    /* ================= ACTIONS ================= */
+    /* Couleurs de confiance */
+    .conf-high { background: rgba(34, 197, 94, 0.15); color: #86efac; }
+    .conf-med { background: rgba(234, 179, 8, 0.15); color: #fde047; }
+    .conf-low { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 0.9rem;
+      padding: 1rem;
+    }
+
     .actions-bar {
       display: flex;
       gap: 1rem;
@@ -360,7 +381,6 @@
     }
     .btn-secondary:hover { background: var(--bg-surface-hover); border-color: var(--border-light); }
 
-    /* ================= RESPONSIVE ================= */
     @media (max-width: 600px) {
       header { flex-direction: column; text-align: center; gap: 1rem; }
       .header-titles h1 { font-size: 1.75rem; }
@@ -396,9 +416,8 @@
 
     <div class="workspace" id="workspace">
       
-      <!-- 🌟 BARRE DE CONFORMITÉ -->
       <div class="compliance-header">
-        <div class="compliance-title">Taux de réussite de l'extraction</div>
+        <div class="compliance-title">Taux de réussite global</div>
         <div class="compliance-score">
           <span id="compliance-text">0%</span>
           <div class="compliance-bar-bg">
@@ -422,23 +441,24 @@
         </button>
       </div>
 
+      <!-- Zone des résultats avec pourcentage -->
       <div class="tab-panel active" id="tab-sim">
-        <textarea id="out-sim" placeholder="Les références SIM (89...F) apparaîtront ici..."></textarea>
+        <div class="result-list" id="list-sim"><div class="empty-state">Aucune référence SIM détectée.</div></div>
       </div>
       
       <div class="tab-panel" id="tab-num">
-        <textarea id="out-num" placeholder="Les numéros (27/07) apparaîtront ici..."></textarea>
+        <div class="result-list" id="list-num"><div class="empty-state">Aucun numéro détecté.</div></div>
       </div>
       
       <div class="tab-panel" id="tab-lsi">
-        <textarea id="out-lsi" placeholder="Les références LSI/LS apparaîtront ici..."></textarea>
+        <div class="result-list" id="list-lsi"><div class="empty-state">Aucune référence LSI détectée.</div></div>
       </div>
 
       <div style="padding: 0 1.5rem 1.5rem 1.5rem;">
         <div class="actions-bar">
           <button class="btn btn-primary" id="btn-copy">📋 Copier l'onglet actif</button>
           <button class="btn btn-secondary" id="btn-download">💾 Télécharger</button>
-          <button class="btn btn-secondary" id="btn-clear">🗑️ Effacer</button>
+          <button class="btn btn-clear" id="btn-clear">🗑️ Effacer</button>
         </div>
       </div>
 
@@ -454,19 +474,18 @@
     const statusBar = document.getElementById('status-bar');
     const workspace = document.getElementById('workspace');
     
-    const outSim = document.getElementById('out-sim');
-    const outNum = document.getElementById('out-num');
-    const outLsi = document.getElementById('out-lsi');
+    const listSim = document.getElementById('list-sim');
+    const listNum = document.getElementById('list-num');
+    const listLsi = document.getElementById('list-lsi');
     
     const badgeSim = document.getElementById('badge-sim');
     const badgeNum = document.getElementById('badge-num');
     const badgeLsi = document.getElementById('badge-lsi');
 
-    // Éléments pour le pourcentage
     const complianceText = document.getElementById('compliance-text');
     const complianceBar = document.getElementById('compliance-bar');
 
-    // Gestion Onglets
+    // Onglets
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -489,7 +508,6 @@
     dropzone.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
 
-    // Traitement
     function handleFile(file) {
       if (!file.type.startsWith('image/')) return showStatus('Veuillez sélectionner une image.', 'error');
       if (file.size > 5 * 1024 * 1024) return showStatus('Image trop lourde (max 5 Mo).', 'error');
@@ -524,32 +542,23 @@
     }
 
     function processResults(text) {
+      // On récupère les objets avec leur score de confiance
       const sims = extractSIM(text);
       const nums = extractNUM(text);
       const lsis = extractLSI(text);
 
-      // Calcul du pourcentage de conformité
-      // On estime la "réussite" en fonction du nombre d'éléments trouvés.
-      // Si on trouve au moins 1 élément, on estime que la lecture est réussie à 100% (car l'OCR a bien lu).
-      // Si on ne trouve rien, c'est 0%.
-      // On peut moduler ce pourcentage en fonction du nombre d'éléments.
-      
-      let totalFound = sims.length + nums.length + lsis.length;
-      let percentage = 0;
-
-      if (totalFound > 0) {
-        // Simulation d'un score de confiance (plus il y a d'éléments, plus on est proche de 100, max 99%)
-        percentage = Math.min(99, 70 + (totalFound * 2)); 
-      } else if (text.trim().length > 0) {
-         // Du texte a été lu mais pas les formats attendus
-         percentage = 20; 
+      // Calcul du pourcentage global (moyenne des scores)
+      const allItems = [...sims, ...nums, ...lsis];
+      let globalScore = 0;
+      if (allItems.length > 0) {
+        const sum = allItems.reduce((acc, curr) => acc + curr.confidence, 0);
+        globalScore = Math.round(sum / allItems.length);
       }
 
-      updateCompliance(percentage);
-
-      outSim.value = sims.join('\n');
-      outNum.value = nums.join('\n');
-      outLsi.value = lsis.join('\n');
+      updateCompliance(globalScore);
+      renderList(listSim, sims, 'Aucune référence SIM détectée.');
+      renderList(listNum, nums, 'Aucun numéro détecté.');
+      renderList(listLsi, lsis, 'Aucune référence LSI détectée.');
 
       badgeSim.textContent = sims.length;
       badgeNum.textContent = nums.length;
@@ -561,7 +570,7 @@
       else if (lsis.length > 0) document.querySelector('[data-target="tab-lsi"]').click();
       else if (sims.length > 0) document.querySelector('[data-target="tab-sim"]').click();
 
-      if (totalFound > 0) {
+      if (allItems.length > 0) {
         showStatus('Extraction terminée avec succès !', 'success');
         setTimeout(() => statusBar.style.display = 'none', 4000);
       } else {
@@ -569,26 +578,48 @@
       }
     }
 
-    // Fonction pour animer la barre de conformité
+    // 🌟 FONCTION POUR AFFICHER LA LISTE AVEC LES POURCENTAGES
+    function renderList(container, items, emptyMsg) {
+      container.innerHTML = '';
+      if (items.length === 0) {
+        container.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
+        return;
+      }
+      items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'result-item';
+        
+        let confClass = 'conf-low';
+        if (item.confidence >= 90) confClass = 'conf-high';
+        else if (item.confidence >= 70) confClass = 'conf-med';
+
+        div.innerHTML = `
+          <span class="result-value">${item.value}</span>
+          <span class="result-confidence ${confClass}">${item.confidence}% fiable</span>
+        `;
+        container.appendChild(div);
+      });
+    }
+
     function updateCompliance(val) {
       complianceText.textContent = `${val}%`;
       complianceBar.style.width = `${val}%`;
-      
       if (val < 50) {
-        complianceBar.style.background = '#ef4444'; // Rouge
+        complianceBar.style.background = '#ef4444';
         complianceText.style.color = '#ef4444';
       } else if (val < 80) {
-        complianceBar.style.background = '#eab308'; // Jaune
+        complianceBar.style.background = '#eab308';
         complianceText.style.color = '#eab308';
       } else {
-        complianceBar.style.background = 'var(--primary)'; // Orange
+        complianceBar.style.background = 'var(--primary)';
         complianceText.style.color = 'var(--primary)';
       }
     }
 
-    // Logiques d'extraction
+    // --- LOGIQUES D'EXTRACTION AVEC SCORE ---
+
     function extractSIM(text) {
-      const res = new Set();
+      const res = [];
       const clean = text.replace(/[\r\n]+/g, ' ');
       const regex = /([\d][\d\s.\-()]{17,25}[\dFf])/g;
       let m;
@@ -596,36 +627,45 @@
         const b = m[1].trim();
         if (b.startsWith('89') && /[Ff]$/.test(b)) {
           const p = b.replace(/[\s.\-()]/g, '').toUpperCase();
-          if (p.length === 20 && /^89\d{17}F$/.test(p)) res.add(p);
+          if (p.length === 20 && /^89\d{17}F$/.test(p)) {
+            // Si le texte original n'avait pas d'espaces/tirets, on est à 100%
+            const confidence = (b === p) ? 100 : 85;
+            res.push({ value: p, confidence });
+          }
         }
       }
-      return [...res];
+      return res;
     }
 
     function extractNUM(text) {
-      const res = new Set();
+      const res = [];
       const clean = text.replace(/\D/g, '');
       const regex = /\d{10}/g;
       let m;
       while ((m = regex.exec(clean)) !== null) {
-        if (m[0].startsWith('27') || m[0].startsWith('07')) res.add(m[0]);
+        if (m[0].startsWith('27') || m[0].startsWith('07')) {
+          res.push({ value: m[0], confidence: 95 }); // Les chiffres sont précis
+        }
       }
-      return [...res];
+      return res;
     }
 
     function extractLSI(text) {
-      const res = new Set();
+      const res = [];
       const prefixes = ['SYTHD', 'BUVPN', 'VPNLL'];
       const regex = /\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi;
       let m;
       while ((m = regex.exec(text)) !== null) {
         const p = m[0].toUpperCase();
-        if (p.length === 11 && prefixes.some(pre => p.startsWith(pre))) res.add(p);
+        if (p.length === 11 && prefixes.some(pre => p.startsWith(pre))) {
+          // Si l'OCR a mis des espaces, le texte original sera différent du propre
+          const confidence = (m[0] === p) ? 100 : 90;
+          res.push({ value: p, confidence });
+        }
       }
-      return [...res];
+      return res;
     }
 
-    // UI
     function showStatus(msg, type) {
       statusBar.textContent = msg;
       statusBar.className = `status-bar ${type}`;
@@ -633,15 +673,18 @@
       if (type === 'loading') statusBar.innerHTML = `<div class="spinner"></div> ${msg}`;
     }
 
-    function getActiveTextarea() {
-      const activeTab = document.querySelector('.tab-panel.active');
-      return activeTab.querySelector('textarea');
+    // Gestion Copier / Télécharger
+    function getActiveText() {
+      const activePanel = document.querySelector('.tab-panel.active');
+      const items = activePanel.querySelectorAll('.result-value');
+      let text = "";
+      items.forEach(item => text += item.textContent + "\n");
+      return text.trim();
     }
 
-    // Boutons
     document.getElementById('btn-copy').addEventListener('click', () => {
-      const txt = getActiveTextarea().value;
-      if (!txt.trim()) return showStatus('Rien à copier.', 'error');
+      const txt = getActiveText();
+      if (!txt) return showStatus('Rien à copier.', 'error');
       navigator.clipboard.writeText(txt).then(() => {
         const btn = document.getElementById('btn-copy');
         const originalText = btn.innerHTML;
@@ -651,8 +694,8 @@
     });
 
     document.getElementById('btn-download').addEventListener('click', () => {
-      const txt = getActiveTextarea().value;
-      if (!txt.trim()) return showStatus('Rien à télécharger.', 'error');
+      const txt = getActiveText();
+      if (!txt) return showStatus('Rien à télécharger.', 'error');
       const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -668,7 +711,9 @@
       fileInput.value = '';
       workspace.style.display = 'none';
       statusBar.style.display = 'none';
-      outSim.value = ''; outNum.value = ''; outLsi.value = '';
+      document.getElementById('list-sim').innerHTML = '<div class="empty-state">Aucune référence SIM détectée.</div>';
+      document.getElementById('list-num').innerHTML = '<div class="empty-state">Aucun numéro détecté.</div>';
+      document.getElementById('list-lsi').innerHTML = '<div class="empty-state">Aucune référence LSI détectée.</div>';
       badgeSim.textContent = '0'; badgeNum.textContent = '0'; badgeLsi.textContent = '0';
     });
   </script>

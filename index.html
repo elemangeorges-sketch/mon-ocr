@@ -122,23 +122,13 @@ async function handle(f){
   msg('Analyse double moteur en cours...','load'); ws.style.display='none';
   
   try {
-    // LANCEMENT DES DEUX API EN PARALLÈLE
     const [txtZai, txtOcr] = await Promise.allSettled([callZAI(f), ocr(f)]);
-    
     let resultText = '';
-    
-    // Si Z.ai a réussi, on prend son texte
-    if(txtZai.status === 'fulfilled' && txtZai.value) {
-      resultText += txtZai.value + '\n';
-    }
-    // Si OCR.space a réussi, on ajoute son texte
-    if(txtOcr.status === 'fulfilled' && txtOcr.value) {
-      resultText += txtOcr.value;
-    }
+    if(txtZai.status === 'fulfilled' && txtZai.value) resultText += txtZai.value + '\n';
+    if(txtOcr.status === 'fulfilled' && txtOcr.value) resultText += txtOcr.value;
 
     if(!resultText) throw new Error("Les deux moteurs n'ont rien pu lire.");
     process(resultText);
-
   } catch(e) {
     msg(e.message, 'err');
   }
@@ -152,8 +142,9 @@ async function callZAI(f){
     body: JSON.stringify({
       model: 'glm-4.6v-flash',
       messages: [{ role: 'user', content: [
-        { type: 'text', text: 'Extrais tout le texte de cette image sans rien sauter, chiffre par chiffre.' },
-        { type: 'image_url', image_url: { url: `data:${f.type};base64,${b64}` } }
+        // 🌟 NOUVELLE CONSIGNE ULTRA-PRÉCISE POUR L'IA
+        { type: 'text', text: "Tu es un expert en OCR. Trouve UNIQUEMENT les numéros de téléphone dans cette image. Ignore les points et les traits. Donne-moi les numéros avec exactement 10 chiffres." },
+        { type: 'image_url', image_url: { url: `data:${f.type};base64,${b64}`, detail: "high" } }
       ]}]
     })
   });
@@ -173,7 +164,6 @@ async function ocr(f){
 function process(txt){
   if(!txt || !txt.trim()) return msg('Aucun texte détecté.','err');
   
-  // Les fonctions d'extraction avec Regex vont filtrer les doublons naturellement via le Set()
   const s=exSIM(txt), n=exNUM(txt), l=exLSI(txt), all=[...s,...n,...l];
   const score = all.length ? Math.round(all.reduce((a,c)=>a+c.c,0)/all.length) : 0;
   
@@ -197,7 +187,6 @@ function process(txt){
 function render(id, items, empty){
   const el=$(id); el.innerHTML='';
   if(!items.length){ el.innerHTML=`<div class="empty">${empty}</div>`; return; }
-  // Utilisation d'un Set pour éviter les doublons si les 2 API ont lu la même chose
   const uniqueItems = Array.from(new Map(items.map(item => [item.v, item])).values());
   
   uniqueItems.forEach(i=>{
@@ -211,8 +200,14 @@ function exSIM(t){
   return res;
 }
 function exNUM(t){
-  const res=[]; const m=t.replace(/\D/g,'').match(/\d{10}/g)||[];
-  m.forEach(x=>{ if(x.startsWith('27')||x.startsWith('07')) res.push({v:x,c:95}); }); return res;
+  // 🌟 NETTOYAGE ULTRA-AGRESSIF : On vire tout ce qui n'est pas un chiffre
+  const res=[]; 
+  const cleanText = t.replace(/[^\d]/g, ''); // Supprime TOUT sauf les chiffres
+  const m = cleanText.match(/\d{10}/g) || [];
+  m.forEach(x=>{ 
+    if(x.startsWith('27')||x.startsWith('07')) res.push({v:x,c:95}); 
+  }); 
+  return res;
 }
 function exLSI(t){
   const res=[]; const m=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];

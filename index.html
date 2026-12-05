@@ -40,7 +40,8 @@ h1{font-size:1.8rem;font-weight:800;background:linear-gradient(to right,#fff,#a1
 .panel.active{display:block}
 .list{display:flex;flex-direction:column;gap:.5rem;max-height:250px;overflow-y:auto;background:var(--bg);border:1px solid var(--bor);padding:1rem;border-radius:12px}
 .item{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:var(--hov);border-radius:8px;font-family:monospace;border-left:3px solid var(--pri)}
-.conf{font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:10px}
+.valeur{font-weight:600;color:#fff}
+.conf{font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:10px;user-select:none}
 .c-h{background:rgba(34,197,94,.15);color:#86efac}
 .c-m{background:rgba(234,179,8,.15);color:#fde047}
 .empty{text-align:center;color:var(--mut);font-style:italic;padding:1rem}
@@ -59,7 +60,7 @@ h1{font-size:1.8rem;font-weight:800;background:linear-gradient(to right,#fff,#a1
     <div class="logo">ADV FMI</div>
     <div>
       <h1>Extracteur Intelligent</h1>
-      <div class="sub">Extraction automatique par double moteur IA & OCR</div>
+      <div class="sub">Extraction automatique par IA (Z.ai + OCR)</div>
     </div>
   </header>
 
@@ -88,7 +89,7 @@ h1{font-size:1.8rem;font-weight:800;background:linear-gradient(to right,#fff,#a1
     <div class="panel" id="t-lsi"><div class="list" id="l-lsi"><div class="empty">Aucune donnée</div></div></div>
     <div style="padding:0 1.5rem 1.5rem">
       <div class="actions">
-        <button class="btn b-pri" id="btn-copy">📋 Copier</button>
+        <button class="btn b-pri" id="btn-copy">📋 Copier (sans %)</button>
         <button class="btn b-sec" id="btn-dl">💾 Télécharger</button>
         <button class="btn b-sec" id="btn-clr">🗑️ Effacer</button>
       </div>
@@ -119,15 +120,26 @@ async function handle(f){
   if(f.size > 5*1024*1024) return msg('Image trop lourde (max 5 Mo).','err');
   
   const r=new FileReader(); r.onload=e=>{preview.src=e.target.result;preview.style.display='block'}; r.readAsDataURL(f);
-  msg('Analyse double moteur en cours...','load'); ws.style.display='none';
+  msg('Analyse en cours...','load'); ws.style.display='none';
   
   try {
-    const [txtZai, txtOcr] = await Promise.allSettled([callZAI(f), ocr(f)]);
     let resultText = '';
-    if(txtZai.status === 'fulfilled' && txtZai.value) resultText += txtZai.value + '\n';
-    if(txtOcr.status === 'fulfilled' && txtOcr.value) resultText += txtOcr.value;
+    
+    // Z.AI en priorité
+    try {
+      const txtZai = await callZAI(f);
+      if(txtZai) resultText += txtZai + '\n';
+    } catch(e) { console.warn("Z.ai a échoué"); }
 
-    if(!resultText) throw new Error("Les deux moteurs n'ont rien pu lire.");
+    // Si Z.ai n'a rien donné, on tente OCR
+    if(!resultText.trim()) {
+      try {
+        const txtOcr = await ocr(f);
+        if(txtOcr) resultText += txtOcr;
+      } catch(e) {}
+    }
+
+    if(!resultText) throw new Error("Les moteurs n'ont pas pu lire l'image.");
     process(resultText);
   } catch(e) {
     msg(e.message, 'err');
@@ -142,8 +154,7 @@ async function callZAI(f){
     body: JSON.stringify({
       model: 'glm-4.6v-flash',
       messages: [{ role: 'user', content: [
-        // 🌟 NOUVELLE CONSIGNE ULTRA-PRÉCISE POUR L'IA
-        { type: 'text', text: "Tu es un expert en OCR. Trouve UNIQUEMENT les numéros de téléphone dans cette image. Ignore les points et les traits. Donne-moi les numéros avec exactement 10 chiffres." },
+        { type: 'text', text: "Extrais tous les numéros de cette image, ligne par ligne. Ne rajoute aucun autre texte." },
         { type: 'image_url', image_url: { url: `data:${f.type};base64,${b64}`, detail: "high" } }
       ]}]
     })
@@ -188,9 +199,8 @@ function render(id, items, empty){
   const el=$(id); el.innerHTML='';
   if(!items.length){ el.innerHTML=`<div class="empty">${empty}</div>`; return; }
   const uniqueItems = Array.from(new Map(items.map(item => [item.v, item])).values());
-  
   uniqueItems.forEach(i=>{
-    el.innerHTML += `<div class="item"><span>${i.v}</span><span class="conf ${i.c>=90?'c-h':'c-m'}">${i.c}% fiable</span></div>`;
+    el.innerHTML += `<div class="item"><span class="valeur">${i.v}</span><span class="conf ${i.c>=90?'c-h':'c-m'}">${i.c}% fiable</span></div>`;
   });
 }
 
@@ -199,25 +209,42 @@ function exSIM(t){
   m.forEach(x=>{ const s=x.trim(); if(s.startsWith('89') && /[Ff]$/.test(s)){ const p=s.replace(/[\s.\-()]/g,'').toUpperCase(); if(p.length===20&&/^89\d{17}F$/.test(p)) res.push({v:p,c:s===p?100:85}); }});
   return res;
 }
+
+// 🌟 LA CORRECTION EST ICI : Extraction des numéros collés (tableaux Excel)
 function exNUM(t){
-  // 🌟 NETTOYAGE ULTRA-AGRESSIF : On vire tout ce qui n'est pas un chiffre
   const res=[]; 
-  const cleanText = t.replace(/[^\d]/g, ''); // Supprime TOUT sauf les chiffres
-  const m = cleanText.match(/\d{10}/g) || [];
-  m.forEach(x=>{ 
-    if(x.startsWith('27')||x.startsWith('07')) res.push({v:x,c:95}); 
-  }); 
-  return res;
+  // On supprime TOUT ce qui n'est pas un chiffre pour éviter les problèmes de mise en page
+  const cleanText = t.replace(/[^\d]/g, ''); 
+  
+  // On cherche toutes les séquences de chiffres
+  // Si on a "07080006700708000683", on va le découper en blocs de 10
+  for (let i = 0; i <= cleanText.length - 10; i++) {
+    const bloc = cleanText.substring(i, i + 10);
+    if (bloc.startsWith('27') || bloc.startsWith('07')) {
+      res.push({v: bloc, c: 95});
+    }
+  }
+  // On renvoie les résultats sans doublons
+  return Array.from(new Set(res.map(JSON.stringify))).map(JSON.parse);
 }
+
 function exLSI(t){
   const res=[]; const m=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];
   m.forEach(x=>{ const p=x.toUpperCase(); res.push({v:p,c:x===p?100:90}); }); return res;
 }
 
 function msg(txt, type){ status.textContent=txt; status.className=`status ${type}`; status.style.display='flex'; if(type==='load') status.innerHTML=`<div class="spinner"></div> ${txt}`; }
-function getTxt(){ return [...document.querySelector('.panel.active').querySelectorAll('.item span:first-child')].map(e=>e.textContent).join('\n'); }
+function getTxt(){ return [...document.querySelector('.panel.active').querySelectorAll('.valeur')].map(e=>e.textContent).join('\n'); }
 
-$('btn-copy').onclick=()=>{ const t=getTxt(); if(!t) return msg('Rien à copier.','err'); navigator.clipboard.writeText(t).then(()=>{ $('btn-copy').textContent='✅ Copié !'; setTimeout(()=>$('btn-copy').textContent='📋 Copier',2000); }); };
+$('btn-copy').onclick=()=>{ 
+  const t=getTxt(); 
+  if(!t) return msg('Rien à copier.','err'); 
+  navigator.clipboard.writeText(t).then(()=>{ 
+    $('btn-copy').textContent='✅ Copié !'; 
+    setTimeout(()=>$('btn-copy').textContent='📋 Copier (sans %)',2000); 
+  }); 
+};
+
 $('btn-dl').onclick=()=>{ const t=getTxt(); if(!t) return msg('Rien à télécharger.','err'); const b=new Blob([t],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='AdvFMI_'+Date.now()+'.txt'; a.click(); };
 $('btn-clr').onclick=()=>{ preview.style.display='none'; preview.src=''; file.value=''; ws.style.display='none'; status.style.display='none'; ['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='<div class="empty">Aucune donnée</div>'); ['b-sim','b-num','b-lsi'].forEach(id=>$(id).textContent='0'); };
 </script>

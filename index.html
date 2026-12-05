@@ -2,344 +2,625 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Extracteur Sim et Numéro</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FFA94D'/%3E%3Cstop offset='0.5' stop-color='%23FF7900'/%3E%3Cstop offset='1' stop-color='%23CD3C14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='27' font-family='Arial,Helvetica,sans-serif' font-size='15' font-weight='900' fill='white' text-anchor='middle'%3EAdv%3C/text%3E%3Ctext x='32' y='46' font-family='Arial,Helvetica,sans-serif' font-size='18' font-weight='900' fill='white' text-anchor='middle' letter-spacing='1'%3EFMI%3C/text%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adv FMI - Extracteur Intelligent</title>
+  
+  <!-- Favicon Adv FMI -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FF7900'/%3E%3Cstop offset='1' stop-color='%23CD3C14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='27' font-family='Arial,sans-serif' font-size='14' font-weight='900' fill='white' text-anchor='middle'%3EAdv%3C/text%3E%3Ctext x='32' y='46' font-family='Arial,sans-serif' font-size='18' font-weight='900' fill='white' text-anchor='middle'%3EFMI%3C/text%3E%3C/svg%3E">
+
+  <!-- Google Fonts : Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
   <style>
+    /* ================= VARIABLES DE DESIGN ================= */
+    :root {
+      --bg-base: #09090b;
+      --bg-surface: #18181b;
+      --bg-surface-hover: #27272a;
+      --primary: #f97316;
+      --primary-hover: #ea580c;
+      --primary-light: rgba(249, 115, 22, 0.15);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #27272a;
+      --border-light: #3f3f46;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-glow: 0 0 20px rgba(249, 115, 22, 0.3);
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ================= RESET & BASE ================= */
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      min-height: 100vh; padding: 40px 20px; color: #f5f5f5;
-      background: linear-gradient(160deg, #1a0f05 0%, #2b1505 20%, #0f0800 50%, #0a0a0a 80%, #000000 100%);
-      background-attachment: fixed; position: relative; overflow-x: hidden;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+      /* Effet de fond professionnel */
+      background-image: 
+        radial-gradient(circle at 15% 50%, rgba(249, 115, 22, 0.08), transparent 25%),
+        radial-gradient(circle at 85% 30%, rgba(205, 60, 20, 0.05), transparent 25%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
     }
-    body::before {
-      content: ''; position: fixed; top: -200px; left: 50%; transform: translateX(-50%);
-      width: 800px; height: 500px;
-      background: radial-gradient(ellipse, rgba(255,121,0,0.25) 0%, rgba(205,60,20,0.12) 40%, transparent 70%);
-      pointer-events: none; z-index: 0;
+
+    .app-container {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      animation: fadeIn 0.6s ease-out;
     }
-    body::after {
-      content: ''; position: fixed; bottom: -250px; right: -100px;
-      width: 600px; height: 600px;
-      background: radial-gradient(circle, rgba(255,121,0,0.12) 0%, transparent 65%);
-      pointer-events: none; z-index: 0;
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .container { max-width: 700px; margin: 0 auto; position: relative; z-index: 1; }
-    .header { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 40px; flex-wrap: wrap; }
-    .brand-badge {
-      display: inline-flex; align-items: center; justify-content: center;
-      padding: 16px 24px; border-radius: 16px;
-      background: linear-gradient(135deg, #FFA94D 0%, #FF7900 50%, #CD3C14 100%);
-      color: #fff; font-size: 1.4rem; font-weight: 900; letter-spacing: 0.5px;
-      flex-shrink: 0;
-      box-shadow: 0 8px 28px rgba(255,121,0,0.55), inset 0 1px 0 rgba(255,255,255,0.25);
-      transition: transform 0.3s ease, box-shadow 0.3s ease; white-space: nowrap;
+
+    /* ================= HEADER ================= */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
     }
-    .brand-badge:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 12px 36px rgba(255,121,0,0.7), inset 0 1px 0 rgba(255,255,255,0.3); }
-    .header-text { text-align: left; }
-    h1 {
-      font-size: 2.1rem; font-weight: 800; letter-spacing: -0.6px; line-height: 1.15;
-      background: linear-gradient(135deg, #FFA94D 0%, #FF7900 45%, #CD3C14 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text; margin-bottom: 6px; text-align: left;
-      filter: drop-shadow(0 2px 12px rgba(255,121,0,0.3));
+
+    .logo-box {
+      background: linear-gradient(135deg, var(--primary), #cd3c14);
+      padding: 1rem 1.5rem;
+      border-radius: var(--radius-md);
+      font-weight: 900;
+      font-size: 1.75rem;
+      letter-spacing: -0.5px;
+      color: white;
+      box-shadow: 0 8px 20px rgba(249, 115, 22, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .subtitle { color: #a3a3a3; font-size: 0.95rem; text-align: left; line-height: 1.4; }
-    #drop {
-      border: 2px dashed #3f2a1a;
-      background: linear-gradient(145deg, #1a1208, #0f0a05);
-      border-radius: 20px; padding: 60px 20px; text-align: center;
-      cursor: pointer; transition: all 0.3s ease;
-      font-size: 1.05rem; color: #8a6a4d;
-      position: relative; user-select: none;
-      box-shadow: inset 0 2px 15px rgba(0,0,0,0.5);
+
+    .header-titles h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(to right, #fff, #a1a1aa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.25rem;
     }
-    #drop:hover, #drop.hover {
-      border-color: #FF7900;
-      background: linear-gradient(145deg, #2a1a0a, #1a0f05);
-      color: #FFA94D; transform: translateY(-3px);
-      box-shadow: inset 0 2px 15px rgba(0,0,0,0.3), 0 12px 40px rgba(255,121,0,0.3);
+
+    .header-titles p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 500;
     }
-    #drop .icon { font-size: 3.5rem; display: block; margin-bottom: 15px; filter: grayscale(0.2) sepia(0.3); pointer-events: none; }
-    #preview { max-width: 100%; max-height: 300px; border-radius: 12px; margin: 20px auto 0; display: none; border: 2px solid #3f2a1a; box-shadow: 0 8px 30px rgba(0,0,0,0.6); }
-    .status { text-align: center; margin: 20px 0; font-weight: 600; min-height: 24px; font-size: 0.95rem; }
-    .status.error { color: #ef4444; }
-    .status.success { color: #FF7900; }
-    .status.loading { color: #FFA94D; }
-    .tabs { display: flex; gap: 8px; margin-top: 20px; border-bottom: 2px solid #3f2a1a; padding-bottom: 0; flex-wrap: wrap; }
+
+    /* ================= DROPZONE ================= */
+    .dropzone {
+      background-color: var(--bg-surface);
+      border: 2px dashed var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background-color: var(--primary-light);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .dropzone-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      display: inline-block;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
+      transition: var(--transition);
+    }
+
+    .dropzone:hover .dropzone-icon {
+      transform: translateY(-5px) scale(1.05);
+    }
+
+    .dropzone-text {
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: var(--text-main);
+      margin-bottom: 0.5rem;
+    }
+
+    .dropzone-subtext {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    #image-preview {
+      display: none;
+      max-width: 100%;
+      max-height: 250px;
+      border-radius: var(--radius-sm);
+      margin-top: 1.5rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    /* ================= STATUS MESSAGE ================= */
+    .status-bar {
+      display: none;
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      font-weight: 500;
+      font-size: 0.95rem;
+      text-align: center;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      animation: fadeIn 0.3s ease-out;
+    }
+    
+    .status-bar.error { background: rgba(239, 68, 68, 0.1); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.2); }
+    .status-bar.success { background: rgba(34, 197, 94, 0.1); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.2); }
+    .status-bar.loading { background: var(--primary-light); color: var(--primary); border: 1px solid rgba(249, 115, 22, 0.3); display: flex;}
+    
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(249, 115, 22, 0.3);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ================= WORKSPACE (RÉSULTATS) ================= */
+    .workspace {
+      display: none; /* Caché tant qu'il n'y a pas de résultat */
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    /* Onglets Pro */
+    .tabs-header {
+      display: flex;
+      background: #111113;
+      border-bottom: 1px solid var(--border);
+      padding: 0.5rem 0.5rem 0;
+      gap: 0.5rem;
+      overflow-x: auto;
+    }
+
     .tab-btn {
-      flex: 1; min-width: 100px; padding: 14px 10px; background: transparent; border: none;
-      border-bottom: 3px solid transparent; color: #8a6a4d;
-      font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
-      border-radius: 10px 10px 0 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 1rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      white-space: nowrap;
     }
-    .tab-btn:hover { color: #FFA94D; background: rgba(255,121,0,0.05); }
-    .tab-btn.active { color: #FF7900; border-bottom-color: #FF7900; background: rgba(255,121,0,0.08); }
-    .tab-btn .count {
-      display: inline-block; background: rgba(255,121,0,0.2); color: #FFA94D;
-      font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; min-width: 22px;
+
+    .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.03); }
+    
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--primary);
+      border-top: 2px solid var(--primary);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      margin-bottom: -1px;
     }
-    .tab-btn.active .count { background: #FF7900; color: white; }
-    .tab-content { display: none; margin-top: 15px; }
-    .tab-content.active { display: block; }
+
+    .badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .tab-btn.active .badge {
+      background: var(--primary);
+      color: white;
+    }
+
+    /* Contenu des onglets */
+    .tab-panel {
+      display: none;
+      padding: 1.5rem;
+    }
+    .tab-panel.active { display: block; }
+
     textarea {
-      width: 100%; min-height: 220px; padding: 18px; border: 2px solid #3f2a1a;
-      background: linear-gradient(145deg, #1a1208, #0f0a05);
-      color: #f5f5f5; border-radius: 14px; font-family: 'Consolas', 'Monaco', monospace;
-      font-size: 0.95rem; line-height: 1.6; resize: vertical; transition: 0.2s;
+      width: 100%;
+      min-height: 200px;
+      background: #09090b;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      resize: vertical;
+      transition: var(--transition);
     }
-    textarea:focus { outline: none; border-color: #FF7900; box-shadow: 0 0 0 3px rgba(255,121,0,0.2); }
-    textarea::placeholder { color: #6b4a2d; }
-    .btn-row { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
-    button.action {
-      padding: 14px 22px; border: none; border-radius: 12px;
-      font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
     }
-    .btn-copy { background: linear-gradient(135deg, #FFA94D 0%, #FF7900 50%, #CD3C14 100%); color: white; flex: 1; min-width: 160px; box-shadow: 0 6px 24px rgba(255,121,0,0.4); }
-    .btn-copy:hover { background: linear-gradient(135deg, #FFC078 0%, #FFA94D 50%, #FF7900 100%); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,121,0,0.6); }
-    .btn-copy:active { transform: translateY(0); }
-    .btn-clear { background: linear-gradient(145deg, #1a1208, #0f0a05); color: #d4d4d4; border: 2px solid #3f2a1a; min-width: 130px; }
-    .btn-clear:hover { background: linear-gradient(145deg, #2a1a0a, #1a0f05); border-color: #FF7900; color: #FFA94D; transform: translateY(-2px); }
-    footer { text-align: center; margin-top: 50px; color: #5a3d23; font-size: 0.85rem; }
-    footer a { color: #FF7900; text-decoration: none; transition: 0.2s; }
-    footer a:hover { color: #FFA94D; text-decoration: underline; }
-    @media (max-width: 500px) {
-      .header { flex-direction: column; gap: 14px; }
-      .header-text { text-align: center; }
-      h1 { font-size: 1.6rem; text-align: center; }
-      .subtitle { text-align: center; }
-      .brand-badge { font-size: 1.2rem; padding: 14px 20px; }
-      #drop { padding: 40px 15px; }
-      #drop .icon { font-size: 2.8rem; }
-      .btn-copy, .btn-clear { min-width: 100%; }
-      button.action { padding: 13px 18px; }
-      .tab-btn { font-size: 0.78rem; padding: 12px 6px; }
+
+    /* ================= ACTIONS ================= */
+    .actions-bar {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.875rem 1.5rem;
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: white;
+      flex: 1;
+      box-shadow: 0 4px 15px rgba(249, 115, 22, 0.3);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(249, 115, 22, 0.5); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: var(--bg-surface-hover); border-color: var(--border-light); }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 600px) {
+      header { flex-direction: column; text-align: center; gap: 1rem; }
+      .header-titles h1 { font-size: 1.75rem; }
+      .actions-bar { flex-direction: column; }
+      .btn { width: 100%; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <div class="brand-badge">Adv FMI</div>
-      <div class="header-text">
-        <h1>Extracteur Sim et Numéro</h1>
-        <p class="subtitle">Extrayez les références SIM, LSI/LS et les numéros (27/07)</p>
-      </div>
-    </div>
-    <div id="drop" role="button" tabindex="0" aria-label="Zone de dépôt d'image">
-      <span class="icon">📱</span>
-      Glissez une image ici<br>ou cliquez pour choisir un fichier
-    </div>
-    <input type="file" id="fileInput" accept="image/*" style="display:none;">
-    <img id="preview" alt="Aperçu">
-    <div class="status" id="status"></div>
-    <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="tab1" role="tab" aria-selected="true">
-        📇 Réf. SIM <span class="count" id="count1">0</span>
-      </button>
-      <button class="tab-btn" data-tab="tab2" role="tab" aria-selected="false">
-        📞 Numéros <span class="count" id="count2">0</span>
-      </button>
-      <button class="tab-btn" data-tab="tab3" role="tab" aria-selected="false">
-        🔖 LSI / LS <span class="count" id="count3">0</span>
-      </button>
-    </div>
-    <div class="tab-content active" id="tab1" role="tabpanel">
-      <textarea id="result1" placeholder="Les références SIM (89...F, 20 caractères) apparaîtront ici...&#10;Ex : 891234567890123456F"></textarea>
-    </div>
-    <div class="tab-content" id="tab2" role="tabpanel">
-      <textarea id="result2" placeholder="Les numéros de 10 chiffres commençant par 27 ou 07 apparaîtront ici...&#10;Ex : 0701020304, 2721445566"></textarea>
-    </div>
-    <div class="tab-content" id="tab3" role="tabpanel">
-      <textarea id="result3" placeholder="Les références LSI / LS (SYTHD..., BUVPN..., VPNLL..., 11 caractères) apparaîtront ici...&#10;Ex : SYTHD12345, BUVPN67890, VPNLL12345"></textarea>
-    </div>
-    <div class="btn-row">
-      <button class="action btn-copy" onclick="copyCurrentTab()">📋 Copier cet onglet</button>
-      <button class="action btn-clear" onclick="downloadCurrentTab()">💾 Télécharger</button>
-      <button class="action btn-clear" onclick="clearAll()">🗑️ Effacer</button>
-    </div>
-    <footer>
-      Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> · Vos images ne sont pas conservées
-    </footer>
-  </div>
-  <script>
-    const API_KEY = 'K8129081870315288957';
-    const drop      = document.getElementById('drop');
-    const fileInput = document.getElementById('fileInput');
-    const preview   = document.getElementById('preview');
-    const statusEl  = document.getElementById('status');
-    const result1   = document.getElementById('result1');
-    const result2   = document.getElementById('result2');
-    const result3   = document.getElementById('result3');
-    const count1    = document.getElementById('count1');
-    const count2    = document.getElementById('count2');
-    const count3    = document.getElementById('count3');
 
+  <div class="app-container">
+    
+    <!-- HEADER -->
+    <header>
+      <div class="logo-box">Adv FMI</div>
+      <div class="header-titles">
+        <h1>Extracteur Intelligent</h1>
+        <p>Solution d'extraction de données SIM, LSI et Numéros</p>
+      </div>
+    </header>
+
+    <!-- ZONE DE DÉPÔT -->
+    <div class="dropzone" id="dropzone">
+      <span class="dropzone-icon">📸</span>
+      <div class="dropzone-text">Glissez-déposez votre image ici</div>
+      <div class="dropzone-subtext">ou cliquez pour parcourir vos fichiers (JPG, PNG)</div>
+      <input type="file" id="file-input" accept="image/*" style="display: none;">
+      <img id="image-preview" alt="Aperçu">
+    </div>
+
+    <!-- STATUT -->
+    <div class="status-bar" id="status-bar"></div>
+
+    <!-- ZONE DE RÉSULTATS (Cachée par défaut) -->
+    <div class="workspace" id="workspace">
+      
+      <!-- Onglets -->
+      <div class="tabs-header">
+        <button class="tab-btn active" data-target="tab-sim">
+          📇 Réf. SIM <span class="badge" id="badge-sim">0</span>
+        </button>
+        <button class="tab-btn" data-target="tab-num">
+          📞 Numéros <span class="badge" id="badge-num">0</span>
+        </button>
+        <button class="tab-btn" data-target="tab-lsi">
+          🔖 LSI / LS <span class="badge" id="badge-lsi">0</span>
+        </button>
+      </div>
+
+      <!-- Panneaux -->
+      <div class="tab-panel active" id="tab-sim">
+        <textarea id="out-sim" placeholder="Les références SIM (89...F) apparaîtront ici..."></textarea>
+      </div>
+      
+      <div class="tab-panel" id="tab-num">
+        <textarea id="out-num" placeholder="Les numéros (27/07) apparaîtront ici..."></textarea>
+      </div>
+      
+      <div class="tab-panel" id="tab-lsi">
+        <textarea id="out-lsi" placeholder="Les références LSI/LS apparaîtront ici..."></textarea>
+      </div>
+
+      <!-- Actions -->
+      <div style="padding: 0 1.5rem 1.5rem 1.5rem;">
+        <div class="actions-bar">
+          <button class="btn btn-primary" id="btn-copy">📋 Copier l'onglet actif</button>
+          <button class="btn btn-secondary" id="btn-download">💾 Télécharger</button>
+          <button class="btn btn-secondary" id="btn-clear">🗑️ Effacer</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // --- CONFIGURATION ---
+    const API_KEY = 'K8129081870315288957';
+    
+    // --- DOM ELEMENTS ---
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+    const imagePreview = document.getElementById('image-preview');
+    const statusBar = document.getElementById('status-bar');
+    const workspace = document.getElementById('workspace');
+    
+    const outSim = document.getElementById('out-sim');
+    const outNum = document.getElementById('out-num');
+    const outLsi = document.getElementById('out-lsi');
+    
+    const badgeSim = document.getElementById('badge-sim');
+    const badgeNum = document.getElementById('badge-num');
+    const badgeLsi = document.getElementById('badge-lsi');
+
+    // --- GESTION DES ONGLETS ---
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
-        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        // Désactiver tout
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        
+        // Activer le bon
         btn.classList.add('active');
-        btn.setAttribute('aria-selected', 'true');
-        document.getElementById(target).classList.add('active');
+        document.getElementById(btn.dataset.target).classList.add('active');
       });
     });
-    function getCurrentTab() {
-      const a = document.querySelector('.tab-btn.active');
-      return a ? a.dataset.tab : 'tab1';
-    }
 
-    ['dragover', 'drop'].forEach(evt => { window.addEventListener(evt, (e) => e.preventDefault(), false); });
-    drop.addEventListener('click', () => fileInput.click());
-    drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
-    drop.addEventListener('dragenter', (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.add('hover'); });
-    drop.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; drop.classList.add('hover'); });
-    drop.addEventListener('dragleave', (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove('hover'); });
-    drop.addEventListener('drop', (e) => {
-      e.preventDefault(); e.stopPropagation(); drop.classList.remove('hover');
-      if (!e.dataTransfer || !e.dataTransfer.files || e.dataTransfer.files.length === 0) {
-        showStatus('❌ Aucun fichier détecté. Glissez un fichier depuis votre bureau.', 'error');
+    // --- GESTION DU DRAG & DROP ---
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+    });
+
+    dropzone.addEventListener('dragover', () => dropzone.classList.add('dragover'));
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) handleFile(fileInput.files[0]);
+    });
+
+    // --- TRAITEMENT DU FICHIER ---
+    function handleFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showStatus('Veuillez sélectionner une image valide.', 'error');
         return;
       }
-      handleFile(e.dataTransfer.files[0]);
-    });
-    fileInput.addEventListener('change', () => { if (fileInput.files.length > 0) handleFile(fileInput.files[0]); });
+      if (file.size > 5 * 1024 * 1024) {
+        showStatus('L\'image est trop volumineuse (max 5 Mo).', 'error');
+        return;
+      }
 
-    function handleFile(file) {
-      if (!file.type || !file.type.startsWith('image/')) { showStatus('❌ Veuillez choisir une image (JPG, PNG, GIF, WEBP).', 'error'); return; }
-      if (file.size > 5 * 1024 * 1024) { showStatus('❌ Image trop lourde (max 5 Mo).', 'error'); return; }
+      // Aperçu
       const reader = new FileReader();
-      reader.onload = (e) => { preview.src = e.target.result; preview.style.display = 'block'; };
+      reader.onload = (e) => {
+        imagePreview.src = e.target.result;
+        imagePreview.style.display = 'block';
+      };
       reader.readAsDataURL(file);
-      if (!API_KEY || !API_KEY.trim()) { showStatus('⚠️ Clé API manquante.', 'error'); return; }
-      
-      showStatus('⏳ Extraction en cours...', 'loading');
-      result1.value = ''; result2.value = ''; result3.value = '';
-      count1.textContent = '0'; count2.textContent = '0'; count3.textContent = '0';
 
+      // UI Loading
+      showStatus('Analyse de l\'image en cours...', 'loading');
+      workspace.style.display = 'none'; // On cache les anciens résultats
+
+      // Appel API
       const formData = new FormData();
       formData.append('file', file);
       formData.append('language', 'fre');
-      formData.append('isOverlayRequired', 'false');
       formData.append('OCREngine', '2');
-      formData.append('scale', 'true'); // 🌟 AJOUT ICI : Améliore la lecture des photos
+      formData.append('scale', 'true');
+      formData.append('isOverlayRequired', 'false');
 
-      fetch('https://api.ocr.space/parse/image', { method: 'POST', headers: { 'apikey': API_KEY }, body: formData })
-      .then(r => r.json())
-      .then(data => {
-        if (data.IsErroredOnProcessing) {
-          const msg = Array.isArray(data.ErrorMessage) ? data.ErrorMessage.join(' ') : data.ErrorMessage;
-          showStatus('❌ ' + (msg || 'Erreur de traitement'), 'error');
-          return;
-        }
-        const text = data.ParsedResults && data.ParsedResults[0] && data.ParsedResults[0].ParsedText;
-        if (!text || !text.trim()) { showStatus('⚠️ Aucun texte détecté dans cette image.', 'error'); return; }
-        
-        const references = extraireReferencesSim(text);
-        const numeros    = extraireNumeros(text);
-        const lsi        = extraireReferencesLSI(text);
-        
-        result1.value = references.length ? references.join('\n') : '';
-        result2.value = numeros.length    ? numeros.join('\n')    : '';
-        result3.value = lsi.length        ? lsi.join('\n')        : '';
-        count1.textContent = references.length;
-        count2.textContent = numeros.length;
-        count3.textContent = lsi.length;
-
-        if (numeros.length > 0) {
-          document.querySelector('[data-tab="tab2"]').click();
-        } else if (lsi.length > 0) {
-          document.querySelector('[data-tab="tab3"]').click();
-        } else if (references.length > 0) {
-          document.querySelector('[data-tab="tab1"]').click();
-        }
-
-        if (references.length === 0 && numeros.length === 0 && lsi.length === 0) {
-          showStatus('⚠️ Aucune référence ni numéro détecté.', 'error');
-        } else {
-          showStatus(`✅ ${references.length} SIM · ${numeros.length} numéro(s) · ${lsi.length} LSI/LS`, 'success');
-        }
+      fetch('https://api.ocr.space/parse/image', {
+        method: 'POST',
+        headers: { 'apikey': API_KEY },
+        body: formData
       })
-      .catch(err => { showStatus('❌ Erreur réseau : ' + err.message, 'error'); });
+      .then(res => res.json())
+      .then(data => {
+        if (data.IsErroredOnProcessing) throw new Error(data.ErrorMessage[0] || 'Erreur API');
+        
+        const text = data.ParsedResults?.[0]?.ParsedText;
+        if (!text) throw new Error('Aucun texte détecté.');
+
+        processResults(text);
+      })
+      .catch(err => {
+        showStatus(err.message, 'error');
+      });
     }
 
-    // 🌟 FONCTION NUMÉROS ULTRA-TOLÉRANTE (Ignore complètement les points)
-    function extraireNumeros(texte) {
-      const resultats = new Set();
-      // 1. On vire TOUT ce qui n'est pas un chiffre (points, espaces, lettres, etc.)
-      // Exemple : "27.21.73.67.62" devient "2721736762"
-      const texteCompact = texte.replace(/\D/g, '');
-      
-      // 2. On cherche des blocs de 10 chiffres
+    // --- EXTRACTION ET AFFICHAGE ---
+    function processResults(text) {
+      const sims = extractSIM(text);
+      const nums = extractNUM(text);
+      const lsis = extractLSI(text);
+
+      // Remplissage
+      outSim.value = sims.join('\n');
+      outNum.value = nums.join('\n');
+      outLsi.value = lsis.join('\n');
+
+      // Badges
+      badgeSim.textContent = sims.length;
+      badgeNum.textContent = nums.length;
+      badgeLsi.textContent = lsis.length;
+
+      // Affichage de l'espace de travail
+      workspace.style.display = 'block';
+
+      // Auto-sélection du meilleur onglet
+      if (nums.length > 0) {
+        document.querySelector('[data-target="tab-num"]').click();
+      } else if (lsis.length > 0) {
+        document.querySelector('[data-target="tab-lsi"]').click();
+      } else if (sims.length > 0) {
+        document.querySelector('[data-target="tab-sim"]').click();
+      }
+
+      // Statut final
+      if (sims.length || nums.length || lsis.length) {
+        showStatus('Extraction terminée avec succès !', 'success');
+        setTimeout(() => statusBar.style.display = 'none', 4000); // Cache le succès après 4s
+      } else {
+        showStatus('Aucune donnée reconnue dans cette image.', 'error');
+      }
+    }
+
+    // --- LOGIQUES D'EXTRACTION (Regex) ---
+    function extractSIM(text) {
+      const res = new Set();
+      const clean = text.replace(/[\r\n]+/g, ' ');
+      const regex = /([\d][\d\s.\-()]{17,25}[\dFf])/g;
+      let m;
+      while ((m = regex.exec(clean)) !== null) {
+        const b = m[1].trim();
+        if (b.startsWith('89') && /[Ff]$/.test(b)) {
+          const p = b.replace(/[\s.\-()]/g, '').toUpperCase();
+          if (p.length === 20 && /^89\d{17}F$/.test(p)) res.add(p);
+        }
+      }
+      return [...res];
+    }
+
+    function extractNUM(text) {
+      const res = new Set();
+      const clean = text.replace(/\D/g, ''); // On ne garde que les chiffres
       const regex = /\d{10}/g;
       let m;
-      while ((m = regex.exec(texteCompact)) !== null) {
-        const bloc = m[0];
-        if (bloc.startsWith('27') || bloc.startsWith('07')) {
-          resultats.add(bloc);
-        }
+      while ((m = regex.exec(clean)) !== null) {
+        if (m[0].startsWith('27') || m[0].startsWith('07')) res.add(m[0]);
       }
-      return [...resultats];
+      return [...res];
     }
 
-    function extraireReferencesSim(texte) {
-      const resultats = new Set();
-      const texteNettoye = texte.replace(/[\r\n]+/g, ' ');
-      const reCandidats = /([\d][\d\s.\-()]{17,25}[\dFf])/g;
-      let m;
-      while ((m = reCandidats.exec(texteNettoye)) !== null) {
-        const brut = m[1].trim();
-        if (!brut.startsWith('89')) continue;
-        if (!/[Ff]$/.test(brut)) continue;
-        const propre = brut.replace(/[\s.\-()]/g, '').toUpperCase();
-        if (propre.length === 20 && /^89\d{17}F$/.test(propre)) { resultats.add(propre); }
-      }
-      return [...resultats];
-    }
-
-    function extraireReferencesLSI(texte) {
-      const resultats = new Set();
+    function extractLSI(text) {
+      const res = new Set();
       const prefixes = ['SYTHD', 'BUVPN', 'VPNLL'];
       const regex = /\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi;
       let m;
-      while ((m = regex.exec(texte)) !== null) {
-        const propre = m[0].toUpperCase();
-        if (propre.length === 11 && prefixes.some(p => propre.startsWith(p)) && /\d{6}$/.test(propre)) {
-          resultats.add(propre);
-        }
+      while ((m = regex.exec(text)) !== null) {
+        const p = m[0].toUpperCase();
+        if (p.length === 11 && prefixes.some(pre => p.startsWith(pre))) res.add(p);
       }
-      return [...resultats];
+      return [...res];
     }
 
-    function showStatus(msg, type) { statusEl.textContent = msg; statusEl.className = 'status ' + (type || ''); }
-    function copyCurrentTab() {
-      const tab = getCurrentTab();
-      const zone = tab === 'tab1' ? result1 : tab === 'tab2' ? result2 : result3;
-      if (!zone.value.trim()) { showStatus('⚠️ Rien à copier dans cet onglet.', 'error'); return; }
-      navigator.clipboard.writeText(zone.value).then(() => showStatus('📋 Contenu copié !', 'success')).catch(() => showStatus('❌ Copie impossible.', 'error'));
+    // --- UTILITAIRES UI ---
+    function showStatus(msg, type) {
+      statusBar.textContent = msg;
+      statusBar.className = `status-bar ${type}`;
+      statusBar.style.display = 'flex';
+      
+      if (type === 'loading') {
+        statusBar.innerHTML = `<div class="spinner"></div> ${msg}`;
+      }
     }
-    function downloadCurrentTab() {
-      const tab = getCurrentTab();
-      const zone = tab === 'tab1' ? result1 : tab === 'tab2' ? result2 : result3;
-      if (!zone.value.trim()) { showStatus('⚠️ Rien à télécharger dans cet onglet.', 'error'); return; }
-      const nom = tab === 'tab1' ? 'references-sim' : tab === 'tab2' ? 'numeros-27-07' : 'references-lsi-ls';
-      const blob = new Blob([zone.value], { type: 'text/plain;charset=utf-8' });
+
+    function getActiveTextarea() {
+      const activeTab = document.querySelector('.tab-panel.active');
+      return activeTab.querySelector('textarea');
+    }
+
+    // --- ACTIONS BOUTONS ---
+    document.getElementById('btn-copy').addEventListener('click', () => {
+      const txt = getActiveTextarea().value;
+      if (!txt.trim()) return showStatus('Rien à copier.', 'error');
+      
+      navigator.clipboard.writeText(txt).then(() => {
+        const btn = document.getElementById('btn-copy');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '✅ Copié !';
+        setTimeout(() => btn.innerHTML = originalText, 2000);
+      });
+    });
+
+    document.getElementById('btn-download').addEventListener('click', () => {
+      const txt = getActiveTextarea().value;
+      if (!txt.trim()) return showStatus('Rien à télécharger.', 'error');
+      
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = nom + '-' + new Date().toISOString().slice(0, 10) + '.txt';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      a.href = url;
+      a.download = `AdvFMI_export_${new Date().getTime()}.txt`;
+      a.click();
       URL.revokeObjectURL(url);
-      showStatus('💾 Fichier téléchargé !', 'success');
-    }
-    function clearAll() {
-      result1.value = ''; result2.value = ''; result3.value = '';
-      count1.textContent = '0'; count2.textContent = '0'; count3.textContent = '0';
-      preview.style.display = 'none'; preview.src = '';
-      fileInput.value = ''; showStatus('', '');
-    }
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      imagePreview.style.display = 'none';
+      imagePreview.src = '';
+      fileInput.value = '';
+      workspace.style.display = 'none';
+      statusBar.style.display = 'none';
+      outSim.value = ''; outNum.value = ''; outLsi.value = '';
+      badgeSim.textContent = '0'; badgeNum.textContent = '0'; badgeLsi.textContent = '0';
+    });
+
   </script>
 </body>
 </html>

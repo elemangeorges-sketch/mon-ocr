@@ -60,7 +60,7 @@ h1{font-size:1.8rem;font-weight:800;background:linear-gradient(to right,#fff,#a1
     <div class="logo">ADV FMI</div>
     <div>
       <h1>Extracteur Intelligent</h1>
-      <div class="sub">Extraction automatique par IA (Z.ai + OCR)</div>
+      <div class="sub">Extraction automatique via OCR.space</div>
     </div>
   </header>
 
@@ -99,7 +99,6 @@ h1{font-size:1.8rem;font-weight:800;background:linear-gradient(to right,#fff,#a1
 
 <script>
 const KEY_OCR = 'K8129081870315288957';
-const KEY_ZAI = 'cc33ce6dc98446e19ccab827dea5a69b.9PRQ2lYXfXO4QBWM';
 const $ = id => document.getElementById(id);
 const drop=$('drop'), file=$('file'), preview=$('preview'), status=$('status'), ws=$('ws');
 
@@ -120,55 +119,22 @@ async function handle(f){
   if(f.size > 5*1024*1024) return msg('Image trop lourde (max 5 Mo).','err');
   
   const r=new FileReader(); r.onload=e=>{preview.src=e.target.result;preview.style.display='block'}; r.readAsDataURL(f);
-  msg('Analyse en cours...','load'); ws.style.display='none';
+  msg('Analyse OCR en cours...','load'); ws.style.display='none';
   
   try {
-    let resultText = '';
-    
-    // Z.AI en priorité
-    try {
-      const txtZai = await callZAI(f);
-      if(txtZai) resultText += txtZai + '\n';
-    } catch(e) { console.warn("Z.ai a échoué"); }
-
-    // Si Z.ai n'a rien donné, on tente OCR
-    if(!resultText.trim()) {
-      try {
-        const txtOcr = await ocr(f);
-        if(txtOcr) resultText += txtOcr;
-      } catch(e) {}
-    }
-
-    if(!resultText) throw new Error("Les moteurs n'ont pas pu lire l'image.");
+    const resultText = await ocr(f);
+    if(!resultText) throw new Error("L'OCR n'a pas pu lire l'image.");
     process(resultText);
   } catch(e) {
     msg(e.message, 'err');
   }
 }
 
-async function callZAI(f){
-  const b64 = await new Promise(r=>{const rd=new FileReader();rd.onload=()=>r(rd.result.split(',')[1]);rd.readAsDataURL(f)});
-  const res = await fetch('https://api.z.ai/api/paas/v4/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${KEY_ZAI}` },
-    body: JSON.stringify({
-      model: 'glm-4.6v-flash',
-      messages: [{ role: 'user', content: [
-        { type: 'text', text: "Extrais tous les numéros de cette image, ligne par ligne. Ne rajoute aucun autre texte." },
-        { type: 'image_url', image_url: { url: `data:${f.type};base64,${b64}`, detail: "high" } }
-      ]}]
-    })
-  });
-  if(!res.ok) return '';
-  const d = await res.json();
-  return d.choices?.[0]?.message?.content || '';
-}
-
 async function ocr(f){
   const fd=new FormData(); fd.append('file',f); fd.append('language','fre'); fd.append('OCREngine','2'); fd.append('scale','true');
   const res=await fetch('https://api.ocr.space/parse/image',{method:'POST',headers:{'apikey':KEY_OCR},body:fd});
   const d=await res.json(); 
-  if(d.IsErroredOnProcessing) return '';
+  if(d.IsErroredOnProcessing) throw new Error(d.ErrorMessage?.[0] || 'Erreur OCR');
   return d.ParsedResults?.[0]?.ParsedText || '';
 }
 
@@ -210,21 +176,16 @@ function exSIM(t){
   return res;
 }
 
-// 🌟 LA CORRECTION EST ICI : Extraction des numéros collés (tableaux Excel)
+// Extraction robuste pour les tableaux (numéros collés)
 function exNUM(t){
   const res=[]; 
-  // On supprime TOUT ce qui n'est pas un chiffre pour éviter les problèmes de mise en page
   const cleanText = t.replace(/[^\d]/g, ''); 
-  
-  // On cherche toutes les séquences de chiffres
-  // Si on a "07080006700708000683", on va le découper en blocs de 10
   for (let i = 0; i <= cleanText.length - 10; i++) {
     const bloc = cleanText.substring(i, i + 10);
     if (bloc.startsWith('27') || bloc.startsWith('07')) {
       res.push({v: bloc, c: 95});
     }
   }
-  // On renvoie les résultats sans doublons
   return Array.from(new Set(res.map(JSON.stringify))).map(JSON.parse);
 }
 

@@ -4,94 +4,48 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Extracteur Sim et Numéro</title>
-
-  <!-- FAVICON ADV FMI -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FFA94D'/%3E%3Cstop offset='0.5' stop-color='%23FF7900'/%3E%3Cstop offset='1' stop-color='%23CD3C14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='27' font-family='Arial,Helvetica,sans-serif' font-size='15' font-weight='900' fill='white' text-anchor='middle'%3EAdv%3C/text%3E%3Ctext x='32' y='46' font-family='Arial,Helvetica,sans-serif' font-size='18' font-weight='900' fill='white' text-anchor='middle' letter-spacing='1'%3EFMI%3C/text%3E%3C/svg%3E">
-
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      min-height: 100vh;
-      padding: 40px 20px;
-      color: #f5f5f5;
-      background: linear-gradient(160deg,
-        #1a0f05 0%, #2b1505 20%, #0f0800 50%, #0a0a0a 80%, #000000 100%);
-      background-attachment: fixed;
-      position: relative;
-      overflow-x: hidden;
+      min-height: 100vh; padding: 40px 20px; color: #f5f5f5;
+      background: linear-gradient(160deg, #1a0f05 0%, #2b1505 20%, #0f0800 50%, #0a0a0a 80%, #000000 100%);
+      background-attachment: fixed; position: relative; overflow-x: hidden;
     }
-
     body::before {
-      content: '';
-      position: fixed;
-      top: -200px; left: 50%;
-      transform: translateX(-50%);
+      content: ''; position: fixed; top: -200px; left: 50%; transform: translateX(-50%);
       width: 800px; height: 500px;
-      background: radial-gradient(ellipse,
-        rgba(255, 121, 0, 0.25) 0%,
-        rgba(205, 60, 20, 0.12) 40%,
-        transparent 70%);
+      background: radial-gradient(ellipse, rgba(255,121,0,0.25) 0%, rgba(205,60,20,0.12) 40%, transparent 70%);
       pointer-events: none; z-index: 0;
     }
-
     body::after {
-      content: '';
-      position: fixed;
-      bottom: -250px; right: -100px;
+      content: ''; position: fixed; bottom: -250px; right: -100px;
       width: 600px; height: 600px;
-      background: radial-gradient(circle, rgba(255, 121, 0, 0.12) 0%, transparent 65%);
+      background: radial-gradient(circle, rgba(255,121,0,0.12) 0%, transparent 65%);
       pointer-events: none; z-index: 0;
     }
-
     .container { max-width: 700px; margin: 0 auto; position: relative; z-index: 1; }
-
-    /* ================= HEADER ================= */
-    .header {
-      display: flex; align-items: center; justify-content: center;
-      gap: 18px; margin-bottom: 40px; flex-wrap: wrap;
-    }
-
+    .header { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 40px; flex-wrap: wrap; }
     .brand-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px 24px;
-      border-radius: 16px;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 16px 24px; border-radius: 16px;
       background: linear-gradient(135deg, #FFA94D 0%, #FF7900 50%, #CD3C14 100%);
-      color: #ffffff;
-      font-size: 1.4rem;
-      font-weight: 900;
-      letter-spacing: 0.5px;
+      color: #fff; font-size: 1.4rem; font-weight: 900; letter-spacing: 0.5px;
       flex-shrink: 0;
-      box-shadow:
-        0 8px 28px rgba(255, 121, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-      white-space: nowrap;
+      box-shadow: 0 8px 28px rgba(255,121,0,0.55), inset 0 1px 0 rgba(255,255,255,0.25);
+      transition: transform 0.3s ease, box-shadow 0.3s ease; white-space: nowrap;
     }
-
-    .brand-badge:hover {
-      transform: translateY(-2px) scale(1.04);
-      box-shadow:
-        0 12px 36px rgba(255, 121, 0, 0.7),
-        inset 0 1px 0 rgba(255, 255, 255, 0.3);
-    }
-
+    .brand-badge:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 12px 36px rgba(255,121,0,0.7), inset 0 1px 0 rgba(255,255,255,0.3); }
     .header-text { text-align: left; }
-
     h1 {
       font-size: 2.1rem; font-weight: 800; letter-spacing: -0.6px; line-height: 1.15;
       background: linear-gradient(135deg, #FFA94D 0%, #FF7900 45%, #CD3C14 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
       background-clip: text; margin-bottom: 6px; text-align: left;
-      filter: drop-shadow(0 2px 12px rgba(255, 121, 0, 0.3));
+      filter: drop-shadow(0 2px 12px rgba(255,121,0,0.3));
     }
-
     .subtitle { color: #a3a3a3; font-size: 0.95rem; text-align: left; line-height: 1.4; }
-
-    /* ================= ZONE DE DÉPÔT ================= */
     #drop {
       border: 2px dashed #3f2a1a;
       background: linear-gradient(145deg, #1a1208, #0f0a05);
@@ -99,143 +53,58 @@
       cursor: pointer; transition: all 0.3s ease;
       font-size: 1.05rem; color: #8a6a4d;
       position: relative; user-select: none;
-      box-shadow: inset 0 2px 15px rgba(0, 0, 0, 0.5);
+      box-shadow: inset 0 2px 15px rgba(0,0,0,0.5);
     }
-
     #drop:hover, #drop.hover {
       border-color: #FF7900;
       background: linear-gradient(145deg, #2a1a0a, #1a0f05);
       color: #FFA94D; transform: translateY(-3px);
-      box-shadow: inset 0 2px 15px rgba(0, 0, 0, 0.3), 0 12px 40px rgba(255, 121, 0, 0.3);
+      box-shadow: inset 0 2px 15px rgba(0,0,0,0.3), 0 12px 40px rgba(255,121,0,0.3);
     }
-
-    #drop .icon {
-      font-size: 3.5rem; display: block; margin-bottom: 15px;
-      filter: grayscale(0.2) sepia(0.3); pointer-events: none;
-    }
-
-    #preview {
-      max-width: 100%; max-height: 300px; border-radius: 12px;
-      margin: 20px auto 0; display: none; border: 2px solid #3f2a1a;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
-    }
-
-    /* ================= STATUT ================= */
-    .status {
-      text-align: center; margin: 20px 0; font-weight: 600;
-      min-height: 24px; font-size: 0.95rem;
-    }
+    #drop .icon { font-size: 3.5rem; display: block; margin-bottom: 15px; filter: grayscale(0.2) sepia(0.3); pointer-events: none; }
+    #preview { max-width: 100%; max-height: 300px; border-radius: 12px; margin: 20px auto 0; display: none; border: 2px solid #3f2a1a; box-shadow: 0 8px 30px rgba(0,0,0,0.6); }
+    .status { text-align: center; margin: 20px 0; font-weight: 600; min-height: 24px; font-size: 0.95rem; }
     .status.error { color: #ef4444; }
     .status.success { color: #FF7900; }
     .status.loading { color: #FFA94D; }
-
-    /* ================= ONGLETS ================= */
-    .tabs {
-      display: flex; gap: 8px; margin-top: 20px;
-      border-bottom: 2px solid #3f2a1a; padding-bottom: 0;
-      flex-wrap: wrap;
-    }
-
+    .tabs { display: flex; gap: 8px; margin-top: 20px; border-bottom: 2px solid #3f2a1a; padding-bottom: 0; flex-wrap: wrap; }
     .tab-btn {
-      flex: 1; min-width: 100px;
-      padding: 14px 10px;
-      background: transparent;
-      border: none;
-      border-bottom: 3px solid transparent;
-      color: #8a6a4d;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      border-radius: 10px 10px 0 0;
-      display: flex; align-items: center; justify-content: center; gap: 6px;
+      flex: 1; min-width: 100px; padding: 14px 10px; background: transparent; border: none;
+      border-bottom: 3px solid transparent; color: #8a6a4d;
+      font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
+      border-radius: 10px 10px 0 0; display: flex; align-items: center; justify-content: center; gap: 6px;
     }
-
-    .tab-btn:hover { color: #FFA94D; background: rgba(255, 121, 0, 0.05); }
-
-    .tab-btn.active {
-      color: #FF7900;
-      border-bottom-color: #FF7900;
-      background: rgba(255, 121, 0, 0.08);
-    }
-
+    .tab-btn:hover { color: #FFA94D; background: rgba(255,121,0,0.05); }
+    .tab-btn.active { color: #FF7900; border-bottom-color: #FF7900; background: rgba(255,121,0,0.08); }
     .tab-btn .count {
-      display: inline-block;
-      background: rgba(255, 121, 0, 0.2);
-      color: #FFA94D;
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 10px;
-      min-width: 22px;
+      display: inline-block; background: rgba(255,121,0,0.2); color: #FFA94D;
+      font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; min-width: 22px;
     }
-
     .tab-btn.active .count { background: #FF7900; color: white; }
-
-    /* ================= CONTENU DES ONGLETS ================= */
     .tab-content { display: none; margin-top: 15px; }
     .tab-content.active { display: block; }
-
     textarea {
-      width: 100%;
-      min-height: 220px;
-      padding: 18px;
-      border: 2px solid #3f2a1a;
+      width: 100%; min-height: 220px; padding: 18px; border: 2px solid #3f2a1a;
       background: linear-gradient(145deg, #1a1208, #0f0a05);
-      color: #f5f5f5;
-      border-radius: 14px;
-      font-family: 'Consolas', 'Monaco', monospace;
-      font-size: 0.95rem;
-      line-height: 1.6;
-      resize: vertical;
-      transition: 0.2s;
+      color: #f5f5f5; border-radius: 14px; font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 0.95rem; line-height: 1.6; resize: vertical; transition: 0.2s;
     }
-    textarea:focus {
-      outline: none; border-color: #FF7900;
-      box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.2);
-    }
+    textarea:focus { outline: none; border-color: #FF7900; box-shadow: 0 0 0 3px rgba(255,121,0,0.2); }
     textarea::placeholder { color: #6b4a2d; }
-
-    /* ================= BOUTONS ================= */
     .btn-row { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
-
     button.action {
       padding: 14px 22px; border: none; border-radius: 12px;
-      font-size: 1rem; font-weight: 700; cursor: pointer;
-      transition: all 0.2s ease;
+      font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
-
-    .btn-copy {
-      background: linear-gradient(135deg, #FFA94D 0%, #FF7900 50%, #CD3C14 100%);
-      color: white; flex: 1; min-width: 160px;
-      box-shadow: 0 6px 24px rgba(255, 121, 0, 0.4);
-    }
-    .btn-copy:hover {
-      background: linear-gradient(135deg, #FFC078 0%, #FFA94D 50%, #FF7900 100%);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 30px rgba(255, 121, 0, 0.6);
-    }
+    .btn-copy { background: linear-gradient(135deg, #FFA94D 0%, #FF7900 50%, #CD3C14 100%); color: white; flex: 1; min-width: 160px; box-shadow: 0 6px 24px rgba(255,121,0,0.4); }
+    .btn-copy:hover { background: linear-gradient(135deg, #FFC078 0%, #FFA94D 50%, #FF7900 100%); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,121,0,0.6); }
     .btn-copy:active { transform: translateY(0); }
-
-    .btn-clear {
-      background: linear-gradient(145deg, #1a1208, #0f0a05);
-      color: #d4d4d4; border: 2px solid #3f2a1a; min-width: 130px;
-    }
-    .btn-clear:hover {
-      background: linear-gradient(145deg, #2a1a0a, #1a0f05);
-      border-color: #FF7900; color: #FFA94D; transform: translateY(-2px);
-    }
-
-    /* ================= FOOTER ================= */
-    footer {
-      text-align: center; margin-top: 50px;
-      color: #5a3d23; font-size: 0.85rem;
-    }
+    .btn-clear { background: linear-gradient(145deg, #1a1208, #0f0a05); color: #d4d4d4; border: 2px solid #3f2a1a; min-width: 130px; }
+    .btn-clear:hover { background: linear-gradient(145deg, #2a1a0a, #1a0f05); border-color: #FF7900; color: #FFA94D; transform: translateY(-2px); }
+    footer { text-align: center; margin-top: 50px; color: #5a3d23; font-size: 0.85rem; }
     footer a { color: #FF7900; text-decoration: none; transition: 0.2s; }
     footer a:hover { color: #FFA94D; text-decoration: underline; }
-
-    /* ================= RESPONSIVE ================= */
     @media (max-width: 500px) {
       .header { flex-direction: column; gap: 14px; }
       .header-text { text-align: center; }
@@ -251,10 +120,7 @@
   </style>
 </head>
 <body>
-
   <div class="container">
-
-    <!-- HEADER -->
     <div class="header">
       <div class="brand-badge">Adv FMI</div>
       <div class="header-text">
@@ -262,19 +128,13 @@
         <p class="subtitle">Extrayez les références SIM, LSI/LS et les numéros (27/07)</p>
       </div>
     </div>
-
-    <!-- Zone de dépôt -->
     <div id="drop" role="button" tabindex="0" aria-label="Zone de dépôt d'image">
       <span class="icon">📱</span>
       Glissez une image ici<br>ou cliquez pour choisir un fichier
     </div>
-
     <input type="file" id="fileInput" accept="image/*" style="display:none;">
     <img id="preview" alt="Aperçu">
-
     <div class="status" id="status"></div>
-
-    <!-- ONGLETS -->
     <div class="tabs" role="tablist">
       <button class="tab-btn active" data-tab="tab1" role="tab" aria-selected="true">
         📇 Réf. SIM <span class="count" id="count1">0</span>
@@ -286,42 +146,26 @@
         🔖 LSI / LS <span class="count" id="count3">0</span>
       </button>
     </div>
-
-    <!-- Onglet 1 : références SIM -->
     <div class="tab-content active" id="tab1" role="tabpanel">
       <textarea id="result1" placeholder="Les références SIM (89...F, 20 caractères) apparaîtront ici...&#10;Ex : 891234567890123456F"></textarea>
     </div>
-
-    <!-- Onglet 2 : numéros 27/07 -->
     <div class="tab-content" id="tab2" role="tabpanel">
       <textarea id="result2" placeholder="Les numéros de 10 chiffres commençant par 27 ou 07 apparaîtront ici...&#10;Ex : 0701020304, 2721445566"></textarea>
     </div>
-
-    <!-- Onglet 3 : LSI / LS -->
     <div class="tab-content" id="tab3" role="tabpanel">
       <textarea id="result3" placeholder="Les références LSI / LS (SYTHD..., BUVPN..., VPNLL..., 11 caractères) apparaîtront ici...&#10;Ex : SYTHD12345, BUVPN67890, VPNLL12345"></textarea>
     </div>
-
-    <!-- Boutons -->
     <div class="btn-row">
       <button class="action btn-copy" onclick="copyCurrentTab()">📋 Copier cet onglet</button>
       <button class="action btn-clear" onclick="downloadCurrentTab()">💾 Télécharger</button>
       <button class="action btn-clear" onclick="clearAll()">🗑️ Effacer</button>
     </div>
-
     <footer>
-      Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> ·
-      Vos images ne sont pas conservées
+      Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> · Vos images ne sont pas conservées
     </footer>
-
   </div>
-
   <script>
-    // ============================================================
-    // CLÉ API OCR.space
-    // ============================================================
     const API_KEY = 'K8129081870315288957';
-
     const drop      = document.getElementById('drop');
     const fileInput = document.getElementById('fileInput');
     const preview   = document.getElementById('preview');
@@ -333,95 +177,45 @@
     const count2    = document.getElementById('count2');
     const count3    = document.getElementById('count3');
 
-    console.log('✅ Script chargé');
-    console.log('🔑 Clé API :', API_KEY ? '✅ configurée' : '❌ NON CONFIGURÉE');
-
-    // ============================================================
-    // ONGLETS
-    // ============================================================
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          b.classList.remove('active');
-          b.setAttribute('aria-selected', 'false');
-        });
+        document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         btn.classList.add('active');
         btn.setAttribute('aria-selected', 'true');
         document.getElementById(target).classList.add('active');
       });
     });
-
     function getCurrentTab() {
-      const activeBtn = document.querySelector('.tab-btn.active');
-      return activeBtn ? activeBtn.dataset.tab : 'tab1';
+      const a = document.querySelector('.tab-btn.active');
+      return a ? a.dataset.tab : 'tab1';
     }
 
-    // ============================================================
-    // DRAG & DROP
-    // ============================================================
-    ['dragover', 'drop'].forEach(evt => {
-      window.addEventListener(evt, (e) => e.preventDefault(), false);
-    });
-
+    ['dragover', 'drop'].forEach(evt => { window.addEventListener(evt, (e) => e.preventDefault(), false); });
     drop.addEventListener('click', () => fileInput.click());
-    drop.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
-    });
-    drop.addEventListener('dragenter', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      drop.classList.add('hover');
-    });
-    drop.addEventListener('dragover', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      e.dataTransfer.dropEffect = 'copy';
-      drop.classList.add('hover');
-    });
-    drop.addEventListener('dragleave', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      drop.classList.remove('hover');
-    });
+    drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+    drop.addEventListener('dragenter', (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.add('hover'); });
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; drop.classList.add('hover'); });
+    drop.addEventListener('dragleave', (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove('hover'); });
     drop.addEventListener('drop', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      drop.classList.remove('hover');
+      e.preventDefault(); e.stopPropagation(); drop.classList.remove('hover');
       if (!e.dataTransfer || !e.dataTransfer.files || e.dataTransfer.files.length === 0) {
         showStatus('❌ Aucun fichier détecté. Glissez un fichier depuis votre bureau.', 'error');
         return;
       }
       handleFile(e.dataTransfer.files[0]);
     });
-    fileInput.addEventListener('change', () => {
-      if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
-    });
+    fileInput.addEventListener('change', () => { if (fileInput.files.length > 0) handleFile(fileInput.files[0]); });
 
-    // ============================================================
-    // TRAITEMENT DU FICHIER
-    // ============================================================
     function handleFile(file) {
-      console.log('📄 Fichier :', file.name, file.type, file.size);
-
-      if (!file.type || !file.type.startsWith('image/')) {
-        showStatus('❌ Veuillez choisir une image (JPG, PNG, GIF, WEBP).', 'error');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        showStatus('❌ Image trop lourde (max 5 Mo).', 'error');
-        return;
-      }
-
+      if (!file.type || !file.type.startsWith('image/')) { showStatus('❌ Veuillez choisir une image (JPG, PNG, GIF, WEBP).', 'error'); return; }
+      if (file.size > 5 * 1024 * 1024) { showStatus('❌ Image trop lourde (max 5 Mo).', 'error'); return; }
       const reader = new FileReader();
-      reader.onload = (e) => {
-        preview.src = e.target.result;
-        preview.style.display = 'block';
-      };
+      reader.onload = (e) => { preview.src = e.target.result; preview.style.display = 'block'; };
       reader.readAsDataURL(file);
-
-      if (!API_KEY || !API_KEY.trim()) {
-        showStatus('⚠️ Clé API manquante.', 'error');
-        return;
-      }
-
+      if (!API_KEY || !API_KEY.trim()) { showStatus('⚠️ Clé API manquante.', 'error'); return; }
+      
       showStatus('⏳ Extraction en cours...', 'loading');
       result1.value = ''; result2.value = ''; result3.value = '';
       count1.textContent = '0'; count2.textContent = '0'; count3.textContent = '0';
@@ -431,30 +225,23 @@
       formData.append('language', 'fre');
       formData.append('isOverlayRequired', 'false');
       formData.append('OCREngine', '2');
+      formData.append('scale', 'true'); // 🌟 AJOUT ICI : Améliore la lecture des photos
 
-      fetch('https://api.ocr.space/parse/image', {
-        method: 'POST',
-        headers: { 'apikey': API_KEY },
-        body: formData
-      })
+      fetch('https://api.ocr.space/parse/image', { method: 'POST', headers: { 'apikey': API_KEY }, body: formData })
       .then(r => r.json())
       .then(data => {
         if (data.IsErroredOnProcessing) {
-          const msg = Array.isArray(data.ErrorMessage)
-            ? data.ErrorMessage.join(' ') : data.ErrorMessage;
+          const msg = Array.isArray(data.ErrorMessage) ? data.ErrorMessage.join(' ') : data.ErrorMessage;
           showStatus('❌ ' + (msg || 'Erreur de traitement'), 'error');
           return;
         }
         const text = data.ParsedResults && data.ParsedResults[0] && data.ParsedResults[0].ParsedText;
-        if (!text || !text.trim()) {
-          showStatus('⚠️ Aucun texte détecté dans cette image.', 'error');
-          return;
-        }
-
+        if (!text || !text.trim()) { showStatus('⚠️ Aucun texte détecté dans cette image.', 'error'); return; }
+        
         const references = extraireReferencesSim(text);
         const numeros    = extraireNumeros(text);
         const lsi        = extraireReferencesLSI(text);
-
+        
         result1.value = references.length ? references.join('\n') : '';
         result2.value = numeros.length    ? numeros.join('\n')    : '';
         result3.value = lsi.length        ? lsi.join('\n')        : '';
@@ -462,7 +249,6 @@
         count2.textContent = numeros.length;
         count3.textContent = lsi.length;
 
-        // 🌟 SÉLECTION AUTOMATIQUE DE L'ONGLET
         if (numeros.length > 0) {
           document.querySelector('[data-tab="tab2"]').click();
         } else if (lsi.length > 0) {
@@ -477,15 +263,28 @@
           showStatus(`✅ ${references.length} SIM · ${numeros.length} numéro(s) · ${lsi.length} LSI/LS`, 'success');
         }
       })
-      .catch(err => {
-        console.error('❌ Erreur :', err);
-        showStatus('❌ Erreur réseau : ' + err.message, 'error');
-      });
+      .catch(err => { showStatus('❌ Erreur réseau : ' + err.message, 'error'); });
     }
 
-    // ============================================================
-    // RÉFÉRENCE SIM : 89 + 17 chiffres + F (20 car., sans espace)
-    // ============================================================
+    // 🌟 FONCTION NUMÉROS ULTRA-TOLÉRANTE (Ignore complètement les points)
+    function extraireNumeros(texte) {
+      const resultats = new Set();
+      // 1. On vire TOUT ce qui n'est pas un chiffre (points, espaces, lettres, etc.)
+      // Exemple : "27.21.73.67.62" devient "2721736762"
+      const texteCompact = texte.replace(/\D/g, '');
+      
+      // 2. On cherche des blocs de 10 chiffres
+      const regex = /\d{10}/g;
+      let m;
+      while ((m = regex.exec(texteCompact)) !== null) {
+        const bloc = m[0];
+        if (bloc.startsWith('27') || bloc.startsWith('07')) {
+          resultats.add(bloc);
+        }
+      }
+      return [...resultats];
+    }
+
     function extraireReferencesSim(texte) {
       const resultats = new Set();
       const texteNettoye = texte.replace(/[\r\n]+/g, ' ');
@@ -496,36 +295,11 @@
         if (!brut.startsWith('89')) continue;
         if (!/[Ff]$/.test(brut)) continue;
         const propre = brut.replace(/[\s.\-()]/g, '').toUpperCase();
-        if (propre.length === 20 && /^89\d{17}F$/.test(propre)) {
-          resultats.add(propre);
-        }
+        if (propre.length === 20 && /^89\d{17}F$/.test(propre)) { resultats.add(propre); }
       }
       return [...resultats];
     }
 
-    // ============================================================
-    // NUMÉROS : 10 chiffres commençant par 27 ou 07
-    // ============================================================
-    function extraireNumeros(texte) {
-      const resultats = new Set();
-      const texteCompact = texte.replace(/[\s.\-()]/g, '');
-      const regex = /\d{10,}/g;
-      let m;
-      while ((m = regex.exec(texteCompact)) !== null) {
-        const chiffres = m[0];
-        for (let i = 0; i <= chiffres.length - 10; i += 10) {
-          const bloc = chiffres.substring(i, i + 10);
-          if (bloc.startsWith('27') || bloc.startsWith('07')) {
-            resultats.add(bloc);
-          }
-        }
-      }
-      return [...resultats];
-    }
-
-    // ============================================================
-    // LSI / LS : 11 caractères, préfixe SYTHD/BUVPN/VPNLL, fin numérique
-    // ============================================================
     function extraireReferencesLSI(texte) {
       const resultats = new Set();
       const prefixes = ['SYTHD', 'BUVPN', 'VPNLL'];
@@ -533,63 +307,38 @@
       let m;
       while ((m = regex.exec(texte)) !== null) {
         const propre = m[0].toUpperCase();
-        if (
-          propre.length === 11 &&
-          prefixes.some(p => propre.startsWith(p)) &&
-          /\d{6}$/.test(propre)
-        ) {
+        if (propre.length === 11 && prefixes.some(p => propre.startsWith(p)) && /\d{6}$/.test(propre)) {
           resultats.add(propre);
         }
       }
       return [...resultats];
     }
 
-    // ============================================================
-    // UTILITAIRES
-    // ============================================================
-    function showStatus(msg, type) {
-      statusEl.textContent = msg;
-      statusEl.className = 'status ' + (type || '');
-    }
-
+    function showStatus(msg, type) { statusEl.textContent = msg; statusEl.className = 'status ' + (type || ''); }
     function copyCurrentTab() {
       const tab = getCurrentTab();
       const zone = tab === 'tab1' ? result1 : tab === 'tab2' ? result2 : result3;
-      if (!zone.value.trim()) {
-        showStatus('⚠️ Rien à copier dans cet onglet.', 'error');
-        return;
-      }
-      navigator.clipboard.writeText(zone.value)
-        .then(() => showStatus('📋 Contenu copié !', 'success'))
-        .catch(() => showStatus('❌ Copie impossible.', 'error'));
+      if (!zone.value.trim()) { showStatus('⚠️ Rien à copier dans cet onglet.', 'error'); return; }
+      navigator.clipboard.writeText(zone.value).then(() => showStatus('📋 Contenu copié !', 'success')).catch(() => showStatus('❌ Copie impossible.', 'error'));
     }
-
     function downloadCurrentTab() {
       const tab = getCurrentTab();
       const zone = tab === 'tab1' ? result1 : tab === 'tab2' ? result2 : result3;
-      if (!zone.value.trim()) {
-        showStatus('⚠️ Rien à télécharger dans cet onglet.', 'error');
-        return;
-      }
+      if (!zone.value.trim()) { showStatus('⚠️ Rien à télécharger dans cet onglet.', 'error'); return; }
       const nom = tab === 'tab1' ? 'references-sim' : tab === 'tab2' ? 'numeros-27-07' : 'references-lsi-ls';
       const blob = new Blob([zone.value], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = nom + '-' + new Date().toISOString().slice(0, 10) + '.txt';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      a.href = url; a.download = nom + '-' + new Date().toISOString().slice(0, 10) + '.txt';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
       URL.revokeObjectURL(url);
       showStatus('💾 Fichier téléchargé !', 'success');
     }
-
     function clearAll() {
       result1.value = ''; result2.value = ''; result3.value = '';
       count1.textContent = '0'; count2.textContent = '0'; count3.textContent = '0';
       preview.style.display = 'none'; preview.src = '';
-      fileInput.value = '';
-      showStatus('', '');
+      fileInput.value = ''; showStatus('', '');
     }
   </script>
 </body>

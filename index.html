@@ -5,29 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Solution extracteur ADV FMI</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF7900'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='24' font-weight='900' fill='%23000' text-anchor='middle'%3EAF%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.min.js"></script>
 <style>
-:root{--bg-body:#09090b;--bg-surface:#18181b;--bg-hover:#27272a;--primary:#FF7900;--text-main:#F8FAFC;--text-muted:#A1A1AA;--border:#27272A;--border-light:#3F3F46;--error:#EF4444;--radius-lg:20px;--radius-md:12px;--radius-sm:8px;--transition:all .25s cubic-bezier(.4,0,.2,1);--font-mono:'JetBrains Mono',ui-monospace,monospace}
+:root{--bg-body:#09090b;--bg-surface:#18181b;--bg-hover:#27272a;--primary:#FF7900;--primary-hover:#EA580C;--text-main:#F8FAFC;--text-muted:#A1A1AA;--border:#27272A;--border-light:#3F3F46;--error:#EF4444;--radius-lg:20px;--radius-md:12px;--radius-sm:8px;--transition:all 0.25s cubic-bezier(0.4,0,0.2,1);--font-mono:'JetBrains Mono',monospace}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',system-ui,sans-serif;background-color:var(--bg-body);color:var(--text-main);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;background-image:radial-gradient(circle at 50% -20%,rgba(255,121,0,.15),transparent 50%);background-attachment:fixed;-webkit-font-smoothing:antialiased}
-button{font-family:inherit}
-:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);z-index:100;display:flex;justify-content:center}
+body{font-family:'Inter',sans-serif;background-color:var(--bg-body);color:var(--text-main);min-height:100vh;display:flex;flex-direction:column;align-items:center;background-image:radial-gradient(circle at 50% -20%,rgba(255,121,0,.15),transparent 50%);background-attachment:fixed;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);z-index:100;display:flex;justify-content:center}
 .header-content{width:100%;max-width:1000px;padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:1rem}
-.logo{background:linear-gradient(135deg,var(--primary),#CD3C14);padding:.6rem 1.2rem;border-radius:var(--radius-sm);font-weight:900;font-size:1.4rem;color:#fff;cursor:pointer;border:none;transition:var(--transition);box-shadow:0 4px 15px rgba(255,121,0,.3)}
+.logo{background:linear-gradient(135deg,var(--primary),#CD3C14);padding:.6rem 1.2rem;border-radius:var(--radius-sm);font-weight:900;font-size:1.4rem;color:#fff;cursor:pointer;transition:var(--transition);box-shadow:0 4px 15px rgba(255,121,0,.3)}
 .logo:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 6px 20px rgba(255,121,0,.5)}
 .h-title h1{font-size:1.3rem;font-weight:800;letter-spacing:-.5px}
 .h-title p{color:var(--text-muted);font-size:.85rem;margin-top:.2rem}
 .app{width:100%;max-width:1000px;padding:2rem 1.5rem;display:flex;flex-direction:column;gap:2rem}
 .upload{background:var(--bg-surface);border:2px dashed var(--border-light);border-radius:var(--radius-lg);padding:4rem 2rem;text-align:center;cursor:pointer;transition:var(--transition);position:relative;overflow:hidden}
-.upload::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at center,rgba(255,121,0,.05),transparent 70%);opacity:0;transition:var(--transition);pointer-events:none}
+.upload::before{content:'';position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(circle at center,rgba(255,121,0,.05),transparent 70%);opacity:0;transition:var(--transition);pointer-events:none}
 .upload:hover,.upload.drag{border-color:var(--primary);background:#1c1917}
 .upload:hover::before{opacity:1}
-.upload-icon{font-size:3.5rem;margin-bottom:1.5rem;display:inline-block;transition:var(--transition)}
+.upload-icon{font-size:3.5rem;margin-bottom:1.5rem;display:inline-block;transition:var(--transition);filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
 .upload:hover .upload-icon{transform:translateY(-8px) scale(1.1)}
 .upload-text{font-weight:700;font-size:1.2rem;margin-bottom:.5rem;color:#fff}
 .upload-sub{color:var(--text-muted);font-size:.9rem}
@@ -36,7 +32,8 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
 #preview{display:none;max-width:100%;max-height:300px;border-radius:var(--radius-md);margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid var(--border)}
 .status{display:none;padding:1rem;border-radius:var(--radius-md);font-weight:600;text-align:center;align-items:center;justify-content:center;gap:.8rem;font-size:.95rem}
 .status.load{background:rgba(255,121,0,.1);color:var(--primary);border:1px solid rgba(255,121,0,.2);display:flex}
-.spinner{width:20px;height:20px;border:3px solid rgba(255,121,0,.3);border-top-color:var(--primary);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+.status.err{background:rgba(239,68,68,.1);color:#fca5a5;border:1px solid rgba(239,68,68,.2)}
+.spinner{width:20px;height:20px;border:3px solid rgba(255,121,0,.3);border-top-color:var(--primary);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .workspace{display:none;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 20px 40px -10px rgba(0,0,0,.5);overflow:hidden}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:1.2rem 1.5rem;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border);gap:1rem}
@@ -44,7 +41,7 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
 .comp-t{font-size:.85rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
 .comp-s{font-weight:800;font-size:1.1rem;color:var(--primary);font-family:var(--font-mono)}
 .comp-bg{width:100px;height:8px;background:var(--border);border-radius:4px;overflow:hidden}
-.comp-f{height:100%;background:var(--primary);width:0%;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.comp-f{height:100%;background:var(--primary);width:0%;transition:width 1s cubic-bezier(0.4,0,0.2,1)}
 .search{flex:1;min-width:250px;position:relative}
 .search input{width:100%;padding:.7rem 1rem .7rem 2.8rem;border-radius:30px;border:1px solid var(--border);background:var(--bg-body);color:#fff;font-family:inherit;font-size:.95rem;transition:var(--transition)}
 .search input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,121,0,.2)}
@@ -53,7 +50,7 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
 .tab{background:none;border:none;padding:1rem .5rem;color:var(--text-muted);font-weight:600;font-size:.95rem;cursor:pointer;border-bottom:3px solid transparent;transition:var(--transition);display:flex;align-items:center;gap:.6rem}
 .tab:hover{color:#fff}
 .tab.active{color:var(--primary);border-bottom-color:var(--primary)}
-.badge{background:var(--bg-hover);color:var(--text-muted);padding:.15rem .6rem;border-radius:20px;font-size:.75rem;font-weight:800;font-family:var(--font-mono)}
+.badge{background:var(--bg-hover);color:var(--text-muted);padding:.15rem .6rem;border-radius:20px;font-size:.75rem;font-weight:800;font-family:var(--font-mono);transition:var(--transition)}
 .tab.active .badge{background:var(--primary);color:#000}
 .panel{display:none;padding:1.5rem}
 .panel.active{display:block}
@@ -61,6 +58,7 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
 .list::-webkit-scrollbar{width:8px}
 .list::-webkit-scrollbar-track{background:var(--bg-body);border-radius:4px}
 .list::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:4px}
+.list::-webkit-scrollbar-thumb:hover{background:var(--primary)}
 .item{display:flex;align-items:center;gap:1rem;padding:1rem 1.2rem;background:var(--bg-body);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:var(--radius-md);transition:var(--transition)}
 .item:hover{background:#1c1c1f;transform:translateX(4px);border-color:var(--border-light);border-left-color:var(--primary)}
 .val{color:#fff;font-weight:600;font-family:var(--font-mono);font-size:1.05rem;flex:1;word-break:break-all;letter-spacing:.5px}
@@ -74,7 +72,7 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
 .btn-add{width:100%;padding:1rem;margin:1.5rem 0;background:transparent;color:var(--primary);border:2px dashed rgba(255,121,0,.4);border-radius:var(--radius-md);font-weight:700;font-size:.95rem;cursor:pointer;transition:var(--transition);display:flex;align-items:center;justify-content:center;gap:.5rem}
 .btn-add:hover{background:rgba(255,121,0,.1);border-style:solid;border-color:var(--primary)}
 .actions{display:flex;gap:.8rem;flex-wrap:wrap}
-.btn{padding:.9rem 1.5rem;border:none;border-radius:var(--radius-md);font-weight:700;font-size:.95rem;cursor:pointer;transition:var(--transition);display:flex;align-items:center;justify-content:center;gap:.5rem}
+.btn{padding:.9rem 1.5rem;border:none;border-radius:var(--radius-md);font-family:inherit;font-weight:700;font-size:.95rem;cursor:pointer;transition:var(--transition);display:flex;align-items:center;justify-content:center;gap:.5rem}
 .btn-pri{background:var(--primary);color:#000;flex:2;box-shadow:0 4px 15px rgba(255,121,0,.2)}
 .btn-pri:hover{background:#FFA94D;transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,121,0,.4)}
 .btn-sec{background:var(--bg-hover);color:var(--text-main);border:1px solid var(--border);flex:1}
@@ -84,74 +82,62 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
 .btn-hist{background:transparent;color:var(--text-main);border:1px solid var(--border-light);padding:.6rem 1.2rem;font-size:.85rem}
 .btn-hist:hover{background:var(--bg-hover);border-color:var(--text-muted)}
 .footer{width:100%;max-width:1000px;text-align:center;padding:2rem 1.5rem;color:var(--text-muted);font-size:.85rem;border-top:1px solid var(--border);margin-top:auto}
-.footer a{color:var(--primary);font-weight:700;text-decoration:none}
+.footer a{color:var(--primary);font-weight:700;text-decoration:none;transition:var(--transition)}
 .footer a:hover{text-decoration:underline}
-.footer .author{color:#fff;font-weight:600}
-#toast{position:fixed;bottom:30px;right:30px;left:auto;max-width:calc(100% - 60px);background:var(--bg-surface);border:1px solid var(--border-light);color:#fff;padding:1rem 1.5rem;border-radius:var(--radius-md);font-weight:600;font-size:.95rem;box-shadow:0 10px 40px rgba(0,0,0,.6);display:none;z-index:2000;animation:in .3s cubic-bezier(.16,1,.3,1);align-items:center;gap:.8rem}
+.footer .author{color:#fff;font-weight:600;transition:var(--transition)}
+.footer .author:hover{color:var(--primary)}
+#toast{position:fixed;bottom:30px;right:30px;background:var(--bg-surface);border:1px solid var(--border-light);color:#fff;padding:1rem 1.5rem;border-radius:var(--radius-md);font-weight:600;font-size:.95rem;box-shadow:0 10px 40px rgba(0,0,0,.6);display:none;z-index:2000;animation:in .3s cubic-bezier(0.16,1,0.3,1);align-items:center;gap:.8rem}
 #toast::before{content:'✅';font-size:1.2rem}
 #toast.error{border-color:rgba(239,68,68,.5)}
 #toast.error::before{content:'❌'}
 @keyframes in{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(5px);z-index:3000;align-items:center;justify-content:center;padding:1rem}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.8);backdrop-filter:blur(5px);z-index:3000;align-items:center;justify-content:center;padding:1rem}
 .modal-content{background:var(--bg-surface);border:1px solid var(--border-light);border-radius:var(--radius-lg);width:100%;max-width:600px;max-height:80vh;overflow-y:auto;padding:2rem;position:relative;box-shadow:0 25px 50px -12px rgba(0,0,0,.7);animation:in .3s ease-out}
-.modal-close{position:absolute;top:12px;right:16px;font-size:1.8rem;cursor:pointer;color:var(--text-muted);background:none;border:none;line-height:1}
-.modal-close:hover{color:#fff}
-.hist-item{background:var(--bg-body);padding:1.2rem;border-radius:var(--radius-md);margin-bottom:1rem;border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:1rem}
-.hist-title{font-weight:700;color:#fff;margin-bottom:.3rem}
+.modal-close{position:absolute;top:15px;right:20px;font-size:1.8rem;cursor:pointer;color:var(--text-muted);transition:var(--transition);line-height:1}
+.modal-close:hover{color:#fff;transform:scale(1.1)}
+.hist-item{background:var(--bg-body);padding:1.2rem;border-radius:var(--radius-md);margin-bottom:1rem;border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;transition:var(--transition)}
+.hist-item:hover{border-color:var(--border-light)}
+.hist-title{font-weight:700;color:#fff;margin-bottom:.3rem;font-size:1rem}
 .hist-date{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
-.hist-btn{background:rgba(255,121,0,.1);color:var(--primary);border:1px solid rgba(255,121,0,.3);padding:.6rem 1.2rem;border-radius:var(--radius-sm);font-weight:700;cursor:pointer;font-size:.85rem}
+.hist-btn{background:rgba(255,121,0,.1);color:var(--primary);border:1px solid rgba(255,121,0,.3);padding:.6rem 1.2rem;border-radius:var(--radius-sm);font-weight:700;cursor:pointer;transition:var(--transition);font-size:.85rem}
 .hist-btn:hover{background:var(--primary);color:#000}
-@media (max-width:768px){
-.header-content{flex-direction:column;gap:1rem;text-align:center}
-.h-title h1{font-size:1.2rem}
-.toolbar{flex-direction:column;align-items:stretch}
-.search{width:100%;min-width:0}
-.actions{flex-direction:column}
-.btn{width:100%}
-.tabs{flex-direction:column;padding:1rem;gap:.5rem;border-bottom:none}
-.tab{width:100%;justify-content:space-between;padding:1rem;background:var(--bg-body);border-radius:var(--radius-md);border-bottom:none}
-.tab.active{background:var(--bg-hover);border-left:4px solid var(--primary)}
-.item{position:relative;flex-direction:column;align-items:flex-start;padding:1rem 2.5rem 1rem 1rem}
-.del{position:absolute;top:10px;right:10px}
-#toast{left:20px;right:20px;bottom:20px;max-width:none}
-}
+@media(max-width:768px){.header-content{flex-direction:column;gap:1rem;text-align:center}.h-title h1{font-size:1.2rem}.toolbar{flex-direction:column;align-items:stretch}.search{width:100%}.actions{flex-direction:column}.btn{width:100%}.tabs{flex-direction:column;padding:1rem;gap:.5rem;border-bottom:none}.tab{width:100%;justify-content:space-between;padding:1rem;background:var(--bg-body);border-radius:var(--radius-md);border-bottom:none}.tab.active{background:var(--bg-hover);border-bottom:none;border-left:4px solid var(--primary)}.item{flex-direction:column;align-items:flex-start;padding:1rem;position:relative;padding-right:2.5rem}.del{position:absolute;top:10px;right:10px}}
 </style>
 </head>
 <body>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast">Action réussie</div>
 
-<div class="modal" id="histModal" role="dialog" aria-modal="true" aria-label="Historique">
+<div class="modal" id="histModal">
   <div class="modal-content">
-    <button class="modal-close" id="hist-close" aria-label="Fermer">×</button>
+    <span class="modal-close" onclick="closeHist()">×</span>
     <h2 style="margin-bottom:1.5rem;font-weight:800;font-size:1.5rem;">🕒 Historique</h2>
     <div id="histList"></div>
-    <button class="btn btn-sec" id="hist-clear" style="width:100%;margin-top:.5rem">Effacer l'historique</button>
   </div>
 </div>
 
 <header>
   <div class="header-content">
     <div class="brand">
-      <button class="logo" id="logo" title="Retour à l'accueil">ADV FMI</button>
+      <div class="logo" onclick="resetApp()" title="Retour à l'accueil">ADV FMI</div>
       <div class="h-title">
         <h1>Solution extracteur</h1>
-        <p>Images &amp; PDF intelligents</p>
+        <p>Images & PDF intelligents</p>
       </div>
     </div>
-    <button class="btn btn-hist" id="btn-hist">🕒 Historique</button>
+    <button class="btn btn-hist" onclick="openHist()">🕒 Historique</button>
   </div>
 </header>
 
 <div class="app">
-  <div class="upload" id="drop" role="button" tabindex="0" aria-label="Choisir ou déposer des fichiers">
+  <div class="upload" id="drop">
     <span class="upload-icon">📥</span>
     <div class="upload-text">Glissez vos fichiers ici</div>
-    <div class="upload-sub">Images (JPG, PNG) ou PDF · Traitement multiple autorisé</div>
+    <div class="upload-sub">Images (JPG, PNG, WEBP) ou PDF · Traitement multiple autorisé</div>
     <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
     <img id="preview" alt="Aperçu">
   </div>
 
-  <div class="status" id="status" aria-live="polite"></div>
+  <div class="status" id="status"></div>
 
   <div class="workspace" id="ws">
     <div class="toolbar">
@@ -161,15 +147,15 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
         <div class="comp-bg"><div class="comp-f" id="comp-fill"></div></div>
       </div>
       <div class="search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-        <input type="search" id="search" placeholder="Rechercher un numéro ou une référence..." aria-label="Rechercher">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input type="text" id="search" placeholder="Rechercher un numéro ou une référence...">
       </div>
     </div>
 
-    <div class="tabs" role="tablist">
-      <button class="tab active" role="tab" data-target="t-sim">📇 Réf. SIM <span class="badge" id="b-sim">0</span></button>
-      <button class="tab" role="tab" data-target="t-num">📞 Numéros <span class="badge" id="b-num">0</span></button>
-      <button class="tab" role="tab" data-target="t-lsi">🔖 LSI / LS <span class="badge" id="b-lsi">0</span></button>
+    <div class="tabs">
+      <button class="tab active" data-target="t-sim">📇 Réf. SIM <span class="badge" id="b-sim">0</span></button>
+      <button class="tab" data-target="t-num">📞 Numéros <span class="badge" id="b-num">0</span></button>
+      <button class="tab" data-target="t-lsi">🔖 LSI / LS <span class="badge" id="b-lsi">0</span></button>
     </div>
 
     <div class="panel active" id="t-sim"><div class="list" id="l-sim"></div></div>
@@ -182,8 +168,8 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
         <button class="btn btn-pri" id="btn-copy">📋 Copier la sélection</button>
         <button class="btn btn-sec" id="btn-dl">💾 .txt</button>
         <button class="btn btn-sec" id="btn-csv">📊 .csv</button>
-        <button class="btn btn-tog" id="btn-format">⚙️ Numéros : collés</button>
-        <button class="btn btn-sec" id="btn-clr" style="flex:0;padding:.9rem;" title="Tout effacer" aria-label="Tout effacer">🗑️</button>
+        <button class="btn btn-tog" id="btn-format">⚙️ Formater (Espaces)</button>
+        <button class="btn btn-sec" id="btn-clr" style="flex:0;padding:0.9rem;" title="Tout effacer">🗑️</button>
       </div>
     </div>
   </div>
@@ -194,332 +180,507 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
 </footer>
 
 <script>
+const pdfjsLib = window['pdfjs-dist/build/pdf'];
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.worker.min.js';
+
+const K = 'K8129081870315288957';
 const $ = id => document.getElementById(id);
-if (window['pdfjs-dist/build/pdf']) window['pdfjs-dist/build/pdf'].GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.worker.min.js';
-
-// ⚠️ Clé OCR.space visible côté client : à remplacer par votre propre clé,
-// ou saisissez-la une fois dans la console : localStorage.setItem('ocr_key','VOTRE_CLE')
-const DEFAULT_KEY = 'K8129081870315288957';
-const MAX_BYTES = 1000 * 1024;        // limite OCR.space (offre gratuite : 1 Mo)
-const MAX_PAGES = 5;                  // pages PDF analysées par fichier
-const PREFIXES = ['01', '05', '07', '27'];
-
 const dr = $('drop'), fi = $('file'), pr = $('preview'), st = $('status'), ws = $('ws');
-let fmt = false, data = { sim: [], num: [], lsi: [] }, isProcessing = false, previewUrl = null, toastTimer = null;
 
-/* ---------- Utilitaires ---------- */
-const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
-  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
-};
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const fix = s => s.replace(/[oO]/g, '0').replace(/[ilI]/g, '1');
-const keyName = t => t === 't-num' ? 'num' : t === 't-lsi' ? 'lsi' : 'sim';
-const activeKey = () => keyName(document.querySelector('.tab.active').dataset.target);
+let fmt = false;
+let data = { sim: [], num: [], lsi: [] };
+let isProcessing = false;
+let toastTimer = null;
 
-function msg(txt, typ) {
-  if (typ === 'load') {
-    st.className = 'status load'; st.style.display = 'flex';
-    st.innerHTML = '<div class="spinner"></div>'; st.append(' ' + txt);
-  } else {
-    const t = $('toast'); t.textContent = txt; t.className = typ === 'ok' ? '' : 'error'; t.style.display = 'flex';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 3500);
-    st.style.display = 'none';
-  }
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
 }
 
-/* ---------- Événements ---------- */
-document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
-  document.querySelectorAll('.tab,.panel').forEach(e => e.classList.remove('active'));
-  t.classList.add('active'); $(t.dataset.target).classList.add('active'); render();
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab,.panel').forEach(e => e.classList.remove('active'));
+    t.classList.add('active');
+    $(t.dataset.target).classList.add('active');
+    render();
+  };
 });
-['dragenter', 'dragover', 'dragleave', 'drop'].forEach(e => window.addEventListener(e, ev => ev.preventDefault()));
+
+['dragover', 'dragleave', 'drop'].forEach(e => {
+  dr.addEventListener(e, ev => {
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+});
 dr.addEventListener('dragover', () => dr.classList.add('drag'));
 dr.addEventListener('dragleave', () => dr.classList.remove('drag'));
-dr.addEventListener('drop', e => { dr.classList.remove('drag'); if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
-dr.onclick = () => fi.click();
-dr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } };
-fi.onclick = e => e.stopPropagation();
-fi.onchange = () => { if (fi.files.length) handleFiles(fi.files); };
-$('btn-add').onclick = () => fi.click();
-$('search').addEventListener('input', render);
-$('logo').onclick = () => resetApp(false);
-$('btn-clr').onclick = () => resetApp(true);
-$('btn-hist').onclick = openHist;
-$('hist-close').onclick = closeHist;
-$('hist-clear').onclick = () => { store.del('adv_hist'); openHist(); };
-window.addEventListener('click', e => { if (e.target === $('histModal')) closeHist(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHist(); });
-
-['l-sim', 'l-num', 'l-lsi'].forEach(id => $(id).addEventListener('click', e => {
-  const b = e.target.closest('.del'); if (!b) return;
-  const k = b.dataset.k; data[k] = data[k].filter(i => i.v !== b.dataset.v);
-  badges(); updateScore(); render(); msg('Élément supprimé', 'ok');
-}));
-$('histList').addEventListener('click', e => {
-  const b = e.target.closest('.hist-btn'); if (b) loadHist(+b.dataset.idx);
+dr.addEventListener('drop', e => {
+  dr.classList.remove('drag');
+  if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
 });
+dr.onclick = () => fi.click();
+fi.onchange = () => {
+  if (fi.files.length) handleFiles(fi.files);
+};
+$('search').addEventListener('input', () => render());
+$('btn-add').onclick = () => fi.click();
 
-/* ---------- Traitement des fichiers ---------- */
-async function handleFiles(fileList) {
-  const files = [...fileList]; fi.value = '';
+async function handleFiles(files) {
   if (isProcessing) return msg('Patientez, analyse en cours...', 'err');
   isProcessing = true;
-  const before = data.sim.length + data.num.length + data.lsi.length;
-  if (!before) { ws.style.display = 'none'; $('search').value = ''; }
-  let skipped = 0, failed = 0, firstPreview = !before;
+
+  const hadData = data.sim.length > 0 || data.num.length > 0 || data.lsi.length > 0;
+  if (!hadData) {
+    ws.style.display = 'none';
+    $('search').value = '';
+  }
+
+  let extractedAny = false;
 
   try {
     for (let i = 0; i < files.length; i++) {
-      const f = files[i], label = `fichier ${i + 1}/${files.length}`;
-      const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
-      try {
-        if (isPdf) {
-          msg(`Conversion du PDF (${label})...`, 'load');
-          const { pages, total } = await pdfToImages(f);
-          if (total > MAX_PAGES) msg(`PDF de ${total} pages : seules les ${MAX_PAGES} premières sont analysées.`, 'err');
-          for (let j = 0; j < pages.length; j++) {
-            if (firstPreview && j === 0) { showPreview(pages[0]); firstPreview = false; }
-            msg(`Analyse page ${j + 1}/${pages.length} (${label})...`, 'load');
-            processText(await ocr(pages[j]));
-            if (j < pages.length - 1) await sleep(1000);
+      const f = files[i];
+      const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+
+      if (isPdf) {
+        msg(`Conversion du PDF ${i + 1}/${files.length}...`, 'load');
+        try {
+          const images = await pdfToImages(f);
+          for (let j = 0; j < images.length; j++) {
+            if (!hadData && i === 0 && j === 0) showPreview(images[j]);
+            msg(`Analyse page ${j + 1}/${images.length} (PDF ${i + 1})...`, 'load');
+            const txt = await ocr(images[j]);
+            if (txt && processText(txt)) extractedAny = true;
+            if (j < images.length - 1) await sleep(800);
           }
-        } else if (f.type.startsWith('image/')) {
-          msg(`Analyse image (${label})...`, 'load');
-          const img = await compress(f);
-          if (firstPreview) { showPreview(img); firstPreview = false; }
-          processText(await ocr(img));
-        } else { skipped++; continue; }
-      } catch (e) { console.error(e); failed++; msg(`${f.name} : ${e.message}`, 'err'); await sleep(1200); }
-      if (i < files.length - 1) await sleep(1000);
+        } catch (e) {
+          console.error(e);
+          msg(`Erreur lecture PDF (${escapeHtml(f.name)}).`, 'err');
+        }
+      } else if (f.type.startsWith('image/')) {
+        if (f.size > 5 * 1024 * 1024) {
+          msg(`Image ignorée (> 5 Mo) : ${escapeHtml(f.name)}`, 'err');
+          continue;
+        }
+        if (!hadData && i === 0) showPreview(f);
+        msg(`Analyse image ${i + 1}/${files.length}...`, 'load');
+        try {
+          const txt = await ocr(f);
+          if (txt && processText(txt)) extractedAny = true;
+          if (i < files.length - 1) await sleep(800);
+        } catch (e) {
+          console.error(e);
+          msg(e.message || 'Erreur lecture image.', 'err');
+        }
+      }
     }
-  } finally { isProcessing = false; }
-
-  badges(); ws.style.display = 'block'; updateScore();
-  const tab = data.sim.length ? 't-sim' : data.num.length ? 't-num' : 't-lsi';
-  document.querySelector(`[data-target="${tab}"]`).click();
-
-  const after = data.sim.length + data.num.length + data.lsi.length;
-  if (after > before) { msg(`Extraction réussie ! (+${after - before})` + (failed || skipped ? ` · ${failed + skipped} fichier(s) ignoré(s)` : ''), 'ok'); saveToHistory(); }
-  else if (!after) { ws.style.display = 'none'; msg('Aucune donnée reconnue.', 'err'); }
-  else msg('Aucune nouvelle donnée trouvée.', 'err');
-}
-
-function showPreview(blob) {
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = URL.createObjectURL(blob);
-  pr.src = previewUrl; pr.style.display = 'block'; dr.classList.add('has-image');
-}
-
-async function loadBitmap(file) {
-  if (window.createImageBitmap) { try { return await createImageBitmap(file); } catch (e) {} }
-  return new Promise((res, rej) => {
-    const img = new Image(), u = URL.createObjectURL(file);
-    img.onload = () => { URL.revokeObjectURL(u); res(img); };
-    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Image illisible')); };
-    img.src = u;
-  });
-}
-
-// Réduit l'image jusqu'à passer sous la limite de taille de l'API OCR
-async function compress(file) {
-  if (file.size <= MAX_BYTES) return file;
-  const bmp = await loadBitmap(file), w0 = bmp.width, h0 = bmp.height;
-  for (const scale of [1, .8, .65, .5, .4]) {
-    for (const q of [.85, .7, .55]) {
-      const c = document.createElement('canvas');
-      c.width = Math.round(w0 * scale); c.height = Math.round(h0 * scale);
-      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
-      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
-      if (blob && blob.size <= MAX_BYTES) return new File([blob], (file.name || 'image').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
-    }
+  } finally {
+    isProcessing = false;
+    fi.value = '';
   }
-  throw new Error('Image trop lourde (> 1 Mo même compressée)');
+
+  badges();
+  updateScore();
+  render();
+
+  const total = data.sim.length + data.num.length + data.lsi.length;
+  if (total > 0) {
+    ws.style.display = 'block';
+    if (!hadData) {
+      if (data.num.length) document.querySelector('[data-target="t-num"]').click();
+      else if (data.lsi.length) document.querySelector('[data-target="t-lsi"]').click();
+      else document.querySelector('[data-target="t-sim"]').click();
+    }
+    msg(extractedAny ? 'Extraction réussie !' : 'Analyse terminée (aucun nouvel élément).', 'ok');
+    saveToHistory();
+  } else {
+    msg('Aucune donnée reconnue.', 'err');
+  }
+}
+
+function showPreview(fileOrBlob) {
+  const r = new FileReader();
+  r.onload = e => {
+    pr.src = e.target.result;
+    pr.style.display = 'block';
+    dr.classList.add('has-image');
+  };
+  r.readAsDataURL(fileOrBlob);
 }
 
 async function pdfToImages(file) {
-  const lib = window['pdfjs-dist/build/pdf'];
-  if (!lib) throw new Error('Lecteur PDF indisponible (connexion ?)');
-  const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
-  const pages = [], n = Math.min(pdf.numPages, MAX_PAGES);
-  try {
-    for (let i = 1; i <= n; i++) {
-      const page = await pdf.getPage(i), vp = page.getViewport({ scale: 2.5 });
-      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-      await page.render({ canvasContext: x, viewport: vp }).promise;
-      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .8));
-      c.width = c.height = 0;
-      pages.push(await compress(new File([blob], `page_${i}.jpg`, { type: 'image/jpeg' })));
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const images = [];
+  const maxPages = Math.min(pdf.numPages, 10);
+
+  for (let i = 1; i <= maxPages; i++) {
+    const page = await pdf.getPage(i);
+    const viewport = page.getViewport({ scale: 2.2 });
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+
+    await page.render({ canvasContext: context, viewport }).promise;
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (blob) {
+      images.push(new File([blob], `page_${i}.jpg`, { type: 'image/jpeg' }));
     }
-  } finally { pdf.destroy(); }
-  return { pages, total: pdf.numPages };
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+  return images;
 }
 
-async function ocr(f, attempt = 0) {
+async function ocr(f) {
   const fd = new FormData();
-  fd.append('file', f); fd.append('language', 'fre'); fd.append('OCREngine', '2'); fd.append('scale', 'true');
-  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 60000);
+  fd.append('file', f);
+  fd.append('language', 'fre');
+  fd.append('OCREngine', '2');
+  fd.append('scale', 'true');
+
   try {
-    const res = await fetch('https://api.ocr.space/parse/image', { method: 'POST', headers: { apikey: store.get('ocr_key', DEFAULT_KEY) }, body: fd, signal: ctrl.signal });
+    const res = await fetch('https://api.ocr.space/parse/image', {
+      method: 'POST',
+      headers: { apikey: K },
+      body: fd
+    });
     if (!res.ok) throw new Error(`Erreur serveur OCR (${res.status})`);
     const d = await res.json();
-    if (d.IsErroredOnProcessing) { const m = d.ErrorMessage; throw new Error((Array.isArray(m) ? m[0] : m) || 'Erreur OCR'); }
-    return (d.ParsedResults || []).map(p => p.ParsedText || '').join('\n');
+    if (d.IsErroredOnProcessing) {
+      throw new Error(d.ErrorMessage?.[0] || 'Erreur traitement OCR');
+    }
+    return d.ParsedResults?.map(r => r.ParsedText || '').join('\n') || '';
   } catch (e) {
-    if (attempt < 1 && (e.name === 'AbortError' || e instanceof TypeError)) { await sleep(1500); return ocr(f, attempt + 1); }
-    if (e.name === 'AbortError') throw new Error('Délai dépassé.');
-    if (e instanceof TypeError) throw new Error('Erreur réseau.');
+    if (e.name === 'TypeError' || /fetch|network/i.test(e.message)) {
+      throw new Error('Erreur réseau lors de l’appel OCR.');
+    }
     throw e;
-  } finally { clearTimeout(timer); }
+  }
 }
 
-/* ---------- Extraction ---------- */
-const SIMRE = /8[\s.\-]?9(?:[\s.\-]?[0-9OoIil]){17}[\s.\-]?[Ff]/g;
+function mergeUnique(targetArr, incomingArr) {
+  let added = false;
+  for (const item of incomingArr) {
+    const existing = targetArr.find(x => x.v === item.v);
+    if (!existing) {
+      targetArr.push(item);
+      added = true;
+    } else if (item.c > existing.c) {
+      existing.c = item.c;
+    }
+  }
+  return added;
+}
 
 function processText(t) {
-  if (!t || !t.trim()) return;
-  const add = (k, items) => items.forEach(it => {
-    const ex = data[k].find(i => i.v === it.v);
-    if (!ex) data[k].push(it); else if (it.c > ex.c) ex.c = it.c;
-  });
-  add('sim', exSIM(t)); add('num', exNUM(t)); add('lsi', exLSI(t));
+  if (!t || !t.trim()) return false;
+  const s = exSIM(t);
+  const n = exNUM(t);
+  const l = exLSI(t);
+  const a1 = mergeUnique(data.sim, s);
+  const a2 = mergeUnique(data.num, n);
+  const a3 = mergeUnique(data.lsi, l);
+  return a1 || a2 || a3;
 }
+
+function updateScore() {
+  const all = [...data.sim, ...data.num, ...data.lsi];
+  const sc = all.length ? Math.round(all.reduce((acc, cur) => acc + cur.c, 0) / all.length) : 0;
+  $('comp-txt').textContent = sc + '%';
+  $('comp-fill').style.width = sc + '%';
+  const cl = sc < 50 ? 'var(--error)' : sc < 80 ? '#EAB308' : 'var(--primary)';
+  $('comp-fill').style.background = cl;
+  $('comp-txt').style.color = cl;
+}
+
+function badges() {
+  $('b-sim').textContent = data.sim.length;
+  $('b-num').textContent = data.num.length;
+  $('b-lsi').textContent = data.lsi.length;
+}
+
+function render() {
+  const act = document.querySelector('.tab.active').dataset.target;
+  const q = $('search').value.trim().toLowerCase();
+  const lid = act === 't-num' ? 'l-num' : act === 't-lsi' ? 'l-lsi' : 'l-sim';
+  const dk = act === 't-num' ? 'num' : act === 't-lsi' ? 'lsi' : 'sim';
+
+  const el = $(lid);
+  const items = data[dk].filter(i => i.v.toLowerCase().includes(q));
+  if (!items.length) {
+    el.innerHTML = '<div class="empty">Aucune donnée extraite pour le moment.</div>';
+    return;
+  }
+
+  el.innerHTML = items.map(i => {
+    let displayVal = i.v;
+    if (fmt && dk === 'num') {
+      displayVal = displayVal.replace(/(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/, '$1 $2 $3 $4 $5');
+    }
+    const confClass = i.c >= 90 ? 'c-h' : 'c-m';
+    return `<div class="item">
+      <span class="val">${escapeHtml(displayVal)}</span>
+      <span class="conf ${confClass}">${escapeHtml(i.c)}% fiable</span>
+      <button class="del" onclick="rm('${dk}', '${escapeHtml(i.v)}')" title="Supprimer">✕</button>
+    </div>`;
+  }).join('');
+}
+
+window.rm = (k, v) => {
+  data[k] = data[k].filter(i => i.v !== v);
+  badges();
+  updateScore();
+  render();
+  msg('Élément supprimé', 'ok');
+};
+
+$('btn-format').onclick = () => {
+  fmt = !fmt;
+  $('btn-format').textContent = fmt ? '⚙️ Format Collé' : '⚙️ Formater (Espaces)';
+  render();
+};
+
+function msg(txt, typ) {
+  if (typ === 'load') {
+    st.className = 'status load';
+    st.style.display = 'flex';
+    st.innerHTML = `<div class="spinner"></div> <span>${escapeHtml(txt)}</span>`;
+  } else {
+    const t = $('toast');
+    t.textContent = txt;
+    t.className = typ === 'ok' ? '' : 'error';
+    t.style.display = 'flex';
+    st.style.display = 'none';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      t.style.display = 'none';
+    }, 3000);
+  }
+}
+
+function getTxt() {
+  return [...document.querySelector('.panel.active').querySelectorAll('.val')]
+    .map(e => e.textContent)
+    .join('\n');
+}
+
+$('btn-copy').onclick = () => {
+  const t = getTxt();
+  if (!t) return msg('Rien à copier.', 'err');
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(t)
+      .then(() => msg('Données copiées !', 'ok'))
+      .catch(() => fallbackCopy(t));
+  } else {
+    fallbackCopy(t);
+  }
+};
+
+function fallbackCopy(t) {
+  const ta = document.createElement('textarea');
+  ta.value = t;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    msg('Données copiées !', 'ok');
+  } catch {
+    msg('Erreur copie.', 'err');
+  } finally {
+    document.body.removeChild(ta);
+  }
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const l = document.createElement('a');
+  l.href = url;
+  l.download = filename;
+  document.body.appendChild(l);
+  l.click();
+  document.body.removeChild(l);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('btn-dl').onclick = () => {
+  const t = getTxt();
+  if (!t) return msg('Rien à télécharger.', 'err');
+  const b = new Blob([t], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(b, `ADV_Export_${Date.now()}.txt`);
+  msg('Téléchargement réussi !', 'ok');
+};
+
+$('btn-csv').onclick = () => {
+  const a = document.querySelector('.tab.active').dataset.target;
+  const k = a === 't-num' ? 'num' : a === 't-lsi' ? 'lsi' : 'sim';
+  const d = data[k];
+  if (!d.length) return msg('Aucune donnée.', 'err');
+  const lines = ['Valeur;Fiabilite'];
+  d.forEach(r => lines.push(`${r.v};${r.c}%`));
+  const b = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  triggerDownload(b, `ADV_Export_${Date.now()}.csv`);
+  msg('Export CSV réussi !', 'ok');
+};
+
+function resetApp() {
+  pr.style.display = 'none';
+  pr.src = '';
+  fi.value = '';
+  ws.style.display = 'none';
+  st.style.display = 'none';
+  $('search').value = '';
+  dr.classList.remove('has-image');
+  data = { sim: [], num: [], lsi: [] };
+  badges();
+  updateScore();
+  ['l-sim', 'l-num', 'l-lsi'].forEach(id => { $(id).innerHTML = ''; });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('btn-clr').onclick = resetApp;
+
+function getHistory() {
+  try {
+    return JSON.parse(localStorage.getItem('adv_hist') || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveToHistory() {
+  const hist = getHistory();
+  const now = new Date();
+  const entry = {
+    date: `${now.toLocaleDateString()} ${now.toLocaleTimeString().slice(0, 5)}`,
+    data: JSON.parse(JSON.stringify(data))
+  };
+  hist.unshift(entry);
+  if (hist.length > 10) hist.pop();
+  localStorage.setItem('adv_hist', JSON.stringify(hist));
+}
+
+function openHist() {
+  const modal = $('histModal');
+  const list = $('histList');
+  const hist = getHistory();
+
+  if (!hist.length) {
+    list.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem 0;">Aucun historique disponible.</p>';
+  } else {
+    list.innerHTML = hist.map((h, idx) => {
+      const total = (h.data?.sim?.length || 0) + (h.data?.num?.length || 0) + (h.data?.lsi?.length || 0);
+      return `<div class="hist-item">
+        <div>
+          <div class="hist-title">${total} élément(s) extrait(s)</div>
+          <div class="hist-date">${escapeHtml(h.date)}</div>
+        </div>
+        <button class="hist-btn" onclick="loadHist(${idx})">Restaurer</button>
+      </div>`;
+    }).join('');
+  }
+  modal.style.display = 'flex';
+}
+
+window.loadHist = idx => {
+  const hist = getHistory();
+  if (hist[idx]?.data) {
+    data = {
+      sim: Array.isArray(hist[idx].data.sim) ? hist[idx].data.sim : [],
+      num: Array.isArray(hist[idx].data.num) ? hist[idx].data.num : [],
+      lsi: Array.isArray(hist[idx].data.lsi) ? hist[idx].data.lsi : []
+    };
+    badges();
+    updateScore();
+    render();
+    ws.style.display = 'block';
+    dr.classList.add('has-image');
+    pr.style.display = 'none';
+    closeHist();
+    msg('Historique restauré !', 'ok');
+  }
+};
+
+function closeHist() {
+  $('histModal').style.display = 'none';
+}
+
+window.onclick = event => {
+  if (event.target === $('histModal')) closeHist();
+};
 
 function exSIM(t) {
   const r = [];
-  t.split(/\r?\n/).forEach(line => {
-    for (const m of line.matchAll(SIMRE)) {
-      const body = m[0].replace(/[^0-9OoIilFf]/g, '').slice(0, -1);
-      r.push({ v: fix(body) + 'F', c: /[OoIil]/.test(body) ? 85 : 100 });
-    }
-  });
+  const clean = t
+    .replace(/[oO]/g, '0')
+    .replace(/[ilI]/g, '1')
+    .replace(/[^a-zA-Z0-9]/g, '');
+
+  const regex = /89[A-Z0-9]{15,22}F?/gi;
+  let m;
+  while ((m = regex.exec(clean)) !== null) {
+    let match = m[0].toUpperCase();
+    if (match.length > 20) match = match.slice(0, 20);
+    if (match.length < 18) continue;
+
+    const isExact20 = match.length === 20;
+    const conf = isExact20 ? 95 : 65;
+    r.push({ v: match, c: conf });
+  }
   return r;
 }
 
 function exNUM(t) {
   const r = [];
-  t.split(/\r?\n/).forEach(line => {
-    const l = line.replace(SIMRE, ' ');
-    for (const m of l.matchAll(/\+?[\dOoIil][\dOoIil\s.\-]{8,}[\dOoIil]/g)) {
-      const raw = m[0].replace(/[^\dOoIil]/g, '');
-      let d = fix(raw);
-      if (d.length === 13 && d.startsWith('225')) d = d.slice(3);
-      if (d.length % 10 !== 0) continue;
-      for (let i = 0; i < d.length; i += 10) {
-        const b = d.substr(i, 10);
-        if (PREFIXES.includes(b.slice(0, 2))) r.push({ v: b, c: /[OoIil]/.test(raw) ? 85 : 95 });
+  const seen = new Set();
+  const lines = t.split(/[\r\n]+/);
+
+  for (const line of lines) {
+    const digitsOnly = line.replace(/[^\d]/g, '');
+    const blocks = digitsOnly.match(/\d{10,}/g) || [];
+
+    for (const block of blocks) {
+      if (block.length === 10) {
+        if (/^(27|07|05|01)/.test(block) && !seen.has(block)) {
+          seen.add(block);
+          r.push({ v: block, c: 95 });
+        }
+      } else {
+        for (let i = 0; i <= block.length - 10; i++) {
+          const candidate = block.slice(i, i + 10);
+          if (/^(27|07|05|01)/.test(candidate) && !seen.has(candidate)) {
+            seen.add(candidate);
+            r.push({ v: candidate, c: 75 });
+          }
+        }
       }
     }
-  });
+  }
   return r;
 }
 
 function exLSI(t) {
   const r = [];
-  for (const m of t.matchAll(/\b(SYTHD|BUVPN|VPNLL)([0-9OoIil]{6})\b/gi)) {
-    const v = m[1].toUpperCase() + fix(m[2]);
-    r.push({ v, c: m[0] === v ? 100 : 85 });
+  const seen = new Set();
+  const matches = t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi) || [];
+
+  for (const raw of matches) {
+    const upper = raw.toUpperCase();
+    if (!seen.has(upper)) {
+      seen.add(upper);
+      r.push({ v: upper, c: raw === upper ? 100 : 90 });
+    }
   }
   return r;
 }
-
-/* ---------- Affichage ---------- */
-function updateScore() {
-  const all = [...data.sim, ...data.num, ...data.lsi];
-  const sc = all.length ? Math.round(all.reduce((a, c) => a + c.c, 0) / all.length) : 0;
-  const cl = sc < 50 ? 'var(--error)' : sc < 80 ? '#EAB308' : 'var(--primary)';
-  $('comp-txt').textContent = sc + '%'; $('comp-fill').style.width = sc + '%';
-  $('comp-fill').style.background = cl; $('comp-txt').style.color = cl;
-}
-
-function badges() { ['sim', 'num', 'lsi'].forEach(k => $('b-' + k).textContent = data[k].length); }
-
-function render() {
-  const k = activeKey(), el = $('l-' + k), q = $('search').value.toLowerCase().replace(/\s/g, '');
-  const items = data[k].filter(i => i.v.toLowerCase().includes(q));
-  if (!items.length) { el.innerHTML = `<div class="empty">${data[k].length ? 'Aucun résultat pour cette recherche.' : 'Aucune donnée extraite pour le moment.'}</div>`; return; }
-  el.innerHTML = items.map(i => {
-    const v = fmt && k === 'num' ? i.v.replace(/(\d{2})(?=\d)/g, '$1 ') : i.v;
-    return `<div class="item"><span class="val">${esc(v)}</span><span class="conf ${i.c >= 90 ? 'c-h' : 'c-m'}">${i.c}% fiable</span><button class="del" data-k="${k}" data-v="${esc(i.v)}" title="Supprimer" aria-label="Supprimer ${esc(i.v)}">✕</button></div>`;
-  }).join('');
-}
-
-$('btn-format').onclick = () => {
-  fmt = !fmt; $('btn-format').textContent = fmt ? '⚙️ Numéros : espacés' : '⚙️ Numéros : collés'; render();
-};
-
-/* ---------- Export ---------- */
-const getTxt = () => [...document.querySelector('.panel.active').querySelectorAll('.val')].map(e => e.textContent).join('\n');
-
-function download(content, name, type) {
-  const l = document.createElement('a'), u = URL.createObjectURL(new Blob([content], { type }));
-  l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 1000);
-}
-
-$('btn-copy').onclick = async () => {
-  const t = getTxt(); if (!t) return msg('Rien à copier.', 'err');
-  try { await navigator.clipboard.writeText(t); }
-  catch (e) {
-    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    const ok = document.execCommand('copy'); ta.remove();
-    if (!ok) return msg('Erreur copie.', 'err');
-  }
-  msg('Données copiées !', 'ok');
-};
-
-$('btn-dl').onclick = () => {
-  const t = getTxt(); if (!t) return msg('Rien à télécharger.', 'err');
-  download(t, `ADV_Export_${Date.now()}.txt`, 'text/plain;charset=utf-8'); msg('Téléchargement réussi !', 'ok');
-};
-
-// CSV compatible Excel FR : séparateur ";", BOM UTF-8, texte forcé (évite 8,9E+19 et la perte du 0 initial)
-$('btn-csv').onclick = () => {
-  const d = data[activeKey()]; if (!d.length) return msg('Aucune donnée.', 'err');
-  const csv = '\uFEFFValeur;Fiabilite\r\n' + d.map(r => `="${r.v}";${r.c}%`).join('\r\n');
-  download(csv, `ADV_Export_${Date.now()}.csv`, 'text/csv;charset=utf-8'); msg('Export CSV réussi !', 'ok');
-};
-
-/* ---------- Réinitialisation & historique ---------- */
-function resetApp(confirmFirst) {
-  if (isProcessing) return msg('Patientez, analyse en cours...', 'err');
-  const has = data.sim.length + data.num.length + data.lsi.length;
-  if (confirmFirst && has && !confirm('Tout effacer ?')) return;
-  if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
-  pr.style.display = 'none'; pr.removeAttribute('src'); fi.value = ''; ws.style.display = 'none'; st.style.display = 'none';
-  $('search').value = ''; dr.classList.remove('has-image'); data = { sim: [], num: [], lsi: [] };
-  badges(); updateScore(); ['sim', 'num', 'lsi'].forEach(k => $('l-' + k).innerHTML = '');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function saveToHistory() {
-  const hist = store.get('adv_hist', []);
-  hist.unshift({ ts: Date.now(), data: JSON.parse(JSON.stringify(data)) });
-  store.set('adv_hist', hist.slice(0, 10));
-}
-
-function openHist() {
-  const hist = store.get('adv_hist', []), list = $('histList');
-  list.innerHTML = hist.length ? hist.map((h, idx) => {
-    const total = h.data.sim.length + h.data.num.length + h.data.lsi.length, d = new Date(h.ts);
-    return `<div class="hist-item"><div><div class="hist-title">${total} élément(s) extrait(s)</div><div class="hist-date">${esc(d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))}</div></div><button class="hist-btn" data-idx="${idx}">Restaurer</button></div>`;
-  }).join('') : '<p style="color:var(--text-muted);text-align:center;padding:2rem 0;">Aucun historique disponible.</p>';
-  $('hist-clear').style.display = hist.length ? 'block' : 'none';
-  $('histModal').style.display = 'flex';
-}
-
-function loadHist(idx) {
-  const h = store.get('adv_hist', [])[idx]; if (!h) return;
-  data = { sim: h.data.sim || [], num: h.data.num || [], lsi: h.data.lsi || [] };
-  badges(); updateScore(); ws.style.display = 'block';
-  document.querySelector('[data-target="t-sim"]').click();
-  closeHist(); msg('Historique restauré !', 'ok');
-}
-function closeHist() { $('histModal').style.display = 'none'; }
 </script>
 </body>
 </html>

@@ -6,6 +6,8 @@
 <title>Solution extracteur ADV FMI</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF7900'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='24' font-weight='900' fill='%23000' text-anchor='middle'%3EAF%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<!-- Librairie PDF.js pour lire les PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
 <style>
 :root{--o:#FF7900;--b:#000;--bs:#111;--w:#FFF;--g:#9CA3AF;--r:24px;--rm:16px;--t:all 0.3s ease}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -109,7 +111,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
       <div class="logo" onclick="resetApp()" title="Retour à l'accueil">ADV FMI</div>
       <div class="h-title">
         <h1>Solution extracteur ADV FMI</h1>
-        <p>Extraction intelligente & Gestion des données</p>
+        <p>Extraction intelligente (Images & PDF)</p>
       </div>
     </div>
     <button class="btn btn-hist" onclick="openHist()">🕒 Historique</button>
@@ -117,9 +119,10 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
   
   <div class="upload" id="drop">
     <span class="upload-icon">📸</span>
-    <div class="upload-text">Glissez vos images (ou cliquez)</div>
+    <div class="upload-text">Glissez vos images ou PDF (ou cliquez)</div>
     <div class="upload-sub">Sélectionnez 1 ou plusieurs fichiers à la fois</div>
-    <input type="file" id="file" accept="image/*" multiple hidden>
+    <!-- Accepte maintenant les PDF -->
+    <input type="file" id="file" accept="image/*,.pdf" multiple hidden>
     <img id="preview" alt="Aperçu">
   </div>
   
@@ -156,6 +159,10 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
 </footer>
 
 <script>
+// Configuration de PDF.js
+const pdfjsLib = window['pdfjs-dist/build/pdf'];
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
 const K='K8129081870315288957',$=id=>document.getElementById(id),dr=$('drop'),fi=$('file'),pr=$('preview'),st=$('status'),ws=$('ws');
 let fmt=false,data={sim:[],num:[],lsi:[]},isProcessing=false;
 
@@ -168,31 +175,41 @@ dr.onclick=()=>fi.click();fi.onchange=()=>{if(fi.files.length)handleFiles(fi.fil
 async function handleFiles(files){
   if(isProcessing) return msg('Patientez, analyse en cours...','err');
   isProcessing = true;
-  
-  const first = files[0];
-  const r = new FileReader();
-  r.onload = e => { pr.src = e.target.result; pr.style.display = 'block'; dr.classList.add('has-image'); };
-  r.readAsDataURL(first);
-
   ws.style.display = 'none'; $('search').value = '';
   data = {sim:[],num:[],lsi:[]};
-
   let count = 0;
+
   for(let i=0; i<files.length; i++) {
     const f = files[i];
-    if(!f.type.startsWith('image/')) continue;
-    if(f.size > 5*1024*1024) continue;
-
-    msg(`Analyse du fichier ${i+1}/${files.length} en cours...`,'load');
     
-    try {
-      const txt = await ocr(f);
-      if(txt) {
-        processText(txt);
-        count++;
-      }
-      if(i < files.length -1) await new Promise(r => setTimeout(r, 1000)); 
-    } catch(e) { console.warn("Erreur fichier " + f.name, e); }
+    // 🌟 GESTION DES PDF
+    if(f.type === 'application/pdf'){
+      msg(`Conversion du PDF ${i+1}/${files.length}...`,'load');
+      try {
+        const images = await pdfToImages(f);
+        for(let j=0; j<images.length; j++){
+          if(i===0 && j===0) showPreview(images[j]); // Affiche la 1ère page du 1er PDF
+          
+          msg(`Analyse page ${j+1}/${images.length} (PDF ${i+1})...`,'load');
+          const txt = await ocr(images[j]);
+          if(txt) { processText(txt); count++; }
+          
+          if(j < images.length-1) await new Promise(r => setTimeout(r, 1000));
+        }
+      } catch(e) { console.warn("Erreur PDF", e); }
+    } 
+    // GESTION DES IMAGES
+    else if(f.type.startsWith('image/')){
+      if(f.size > 5*1024*1024) continue;
+      if(count === 0 && i === 0) showPreview(f); 
+      
+      msg(`Analyse image ${i+1}/${files.length}...`,'load');
+      try {
+        const txt = await ocr(f);
+        if(txt) { processText(txt); count++; }
+        if(i < files.length-1) await new Promise(r => setTimeout(r, 1000));
+      } catch(e) { console.warn("Erreur image", e); }
+    }
   }
 
   isProcessing = false;
@@ -203,12 +220,38 @@ async function handleFiles(files){
   else if(data.lsi.length) document.querySelector('[data-target="t-lsi"]').click();
   else document.querySelector('[data-target="t-sim"]').click();
 
-  if(count > 0) {
-    msg(`${files.length} image(s) traitée(s) avec succès !`,'ok');
-    saveToHistory();
-  } else {
-    msg('Aucune donnée reconnue.','err');
+  if(count > 0) { msg('Extraction réussie !','ok'); saveToHistory(); } 
+  else { msg('Aucune donnée reconnue.','err'); }
+}
+
+function showPreview(fileOrBlob) {
+  const r = new FileReader();
+  r.onload = e => { pr.src = e.target.result; pr.style.display = 'block'; dr.classList.add('has-image'); };
+  r.readAsDataURL(fileOrBlob);
+}
+
+// 🌟 CONVERSION DU PDF EN IMAGES
+async function pdfToImages(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+  const images = [];
+  // On limite à 5 pages pour éviter de faire exploser le temps d'attente
+  const maxPages = Math.min(pdf.numPages, 5);
+  
+  for (let i = 1; i <= maxPages; i++) {
+    const page = await pdf.getPage(i);
+    const viewport = page.getViewport({ scale: 1.8 }); // Bonne résolution pour l'OCR
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    canvas.height = viewport.height;
+    canvas.width = viewport.width;
+    
+    await page.render({ canvasContext: context, viewport: viewport }).promise;
+    
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    images.push(blob);
   }
+  return images;
 }
 
 async function ocr(f){
@@ -218,22 +261,14 @@ async function ocr(f){
     if(!res.ok)throw new Error(`Code ${res.status}`);
     const d=await res.json();if(d.IsErroredOnProcessing)throw new Error(d.ErrorMessage?.[0]||'Erreur OCR');
     return d.ParsedResults?.[0]?.ParsedText||'';
-  }catch(e){if(e.message.includes('fetch')||e.message.includes('NetworkError'))throw new Error("Erreur réseau. Vérifiez votre connexion HTTPS.");throw e;}
+  }catch(e){if(e.message.includes('fetch')||e.message.includes('NetworkError'))throw new Error("Erreur réseau.");throw e;}
 }
 
 function processText(t){
   if(!t || !t.trim()) return;
   const s=exSIM(t), n=exNUM(t), l=exLSI(t);
-  
-  const addUnique = (arr, newItems) => {
-    newItems.forEach(item => {
-      if(!arr.find(i => i.v === item.v)) arr.push(item);
-    });
-  };
-  
-  addUnique(data.sim, s);
-  addUnique(data.num, n);
-  addUnique(data.lsi, l);
+  const addUnique = (arr, newItems) => { newItems.forEach(item => { if(!arr.find(i => i.v === item.v)) arr.push(item); }); };
+  addUnique(data.sim, s); addUnique(data.num, n); addUnique(data.lsi, l);
 }
 
 function updateScore(){
@@ -265,73 +300,4 @@ function getTxt(){return [...document.querySelector('.panel.active').querySelect
 
 $('btn-copy').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à copier.','err');if(navigator.clipboard){navigator.clipboard.writeText(t).then(()=>msg('Copié !','ok')).catch(()=>msg('Erreur copie.','err'));}else{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);msg('Copié !','ok');}};
 
-$('btn-dl').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à télécharger.','err');const b=new Blob([t],{type:'text/plain;charset=utf-8'}),l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=`ADV_Export_${Date.now()}.txt`;document.body.appendChild(l);l.click();document.body.removeChild(l);msg('Téléchargé !','ok');};
-
-$('btn-csv').onclick=()=>{const a=document.querySelector('.tab.active').dataset.target,k=a==='t-num'?'num':a==='t-lsi'?'lsi':'sim',d=data[k];if(!d.length)return msg('Aucune donnée.','err');let c="data:text/csv;charset=utf-8,Valeur,Fiabilite\n";d.forEach(r=>c+=`${r.v},${r.c}%\n`);const l=document.createElement("a");l.href=encodeURI(c);l.download=`ADV_Export_${Date.now()}.csv`;document.body.appendChild(l);l.click();document.body.removeChild(l);msg('CSV réussi !','ok');};
-
-function resetApp(){
-  pr.style.display='none';pr.src='';fi.value='';ws.style.display='none';st.style.display='none';$('search').value='';dr.classList.remove('has-image');data={sim:[],num:[],lsi:[]};badges();updateScore();['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='');
-  window.scrollTo({top:0, behavior:'smooth'});
-}
-$('btn-clr').onclick=resetApp;
-
-// HISTORIQUE
-function saveToHistory(){
-  let hist = JSON.parse(localStorage.getItem('adv_hist') || '[]');
-  const now = new Date();
-  const entry = {
-    date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString().slice(0,5),
-    data: JSON.parse(JSON.stringify(data))
-  };
-  hist.unshift(entry);
-  if(hist.length > 10) hist.pop();
-  localStorage.setItem('adv_hist', JSON.stringify(hist));
-}
-
-function openHist(){
-  const modal = $('histModal'), list = $('histList');
-  let hist = JSON.parse(localStorage.getItem('adv_hist') || '[]');
-  list.innerHTML = '';
-  if(!hist.length){
-    list.innerHTML = '<p style="color:var(--g);text-align:center;">Aucun historique pour le moment.</p>';
-  } else {
-    hist.forEach((h, idx) => {
-      const total = h.data.sim.length + h.data.num.length + h.data.lsi.length;
-      list.innerHTML += `
-        <div class="hist-item">
-          <div>
-            <div style="font-weight:800;margin-bottom:5px;">${total} élément(s) extrait(s)</div>
-            <div class="hist-date">${h.date}</div>
-          </div>
-          <button class="hist-btn" onclick="loadHist(${idx})">Charger</button>
-        </div>
-      `;
-    });
-  }
-  modal.style.display = 'flex';
-}
-
-function loadHist(idx){
-  let hist = JSON.parse(localStorage.getItem('adv_hist') || '[]');
-  if(hist[idx]){
-    data = hist[idx].data;
-    badges(); updateScore(); render();
-    ws.style.display = 'block';
-    dr.classList.add('has-image');
-    pr.style.display = 'none';
-    closeHist();
-    msg('Historique chargé !', 'ok');
-  }
-}
-
-function closeHist(){ $('histModal').style.display = 'none'; }
-window.onclick = function(event) { if (event.target == $('histModal')) closeHist(); }
-
-function exSIM(t){const r=[],m=t.match(/([\d][\d\s.\-()]{17,25}[\dFf])/g)||[];m.forEach(x=>{const s=x.trim();if(s.startsWith('89')&&/[Ff]$/.test(s)){const p=s.replace(/[\s.\-()]/g,'').toUpperCase();if(p.length===20&&/^89\d{17}F$/.test(p))r.push({v:p,c:s===p?100:85});}});return r;}
-
-function exNUM(t){const r=[],c=t.replace(/[^\d]/g,'');for(let i=0;i<=c.length-10;i++){const b=c.substring(i,i+10);if(b.startsWith('27')||b.startsWith('07'))r.push({v:b,c:95});}return r;}
-
-function exLSI(t){const r=[],m=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];m.forEach(x=>{const p=x.toUpperCase();r.push({v:p,c:x===p?100:90});});return r;}
-</script>
-</body>
-</html>
+$('btn-dl').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à télécharger.','err');const b=new Blob([t],{type:'text/plain;charset=utf-8'}),l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=`ADV_Export_

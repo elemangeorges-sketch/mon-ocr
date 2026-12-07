@@ -19,13 +19,22 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
 .logo{background:var(--org);padding:.8rem 1.2rem;border-radius:8px;font-weight:900;font-size:1.5rem;color:var(--blk);box-shadow:0 0 20px rgba(255,121,0,.2)}
 .h-title h1{font-size:1.8rem;font-weight:800;background:linear-gradient(to right,#fff,#9CA3AF);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .h-title p{color:var(--gry);font-size:.9rem;margin-top:.2rem}
-.upload{background:rgba(255,255,255,.02);border:2px dashed rgba(255,121,0,.3);border-radius:var(--r-lg);padding:3rem 2rem;text-align:center;cursor:pointer;transition:var(--tr);backdrop-filter:blur(10px)}
+
+/* ZONE DE DÉPÔT & CORRECTION APERÇU */
+.upload{background:rgba(255,255,255,.02);border:2px dashed rgba(255,121,0,.3);border-radius:var(--r-lg);padding:3rem 2rem;text-align:center;cursor:pointer;transition:var(--tr);backdrop-filter:blur(10px);position:relative}
 .upload:hover,.upload.drag{border-color:var(--org);background:rgba(255,121,0,.05);box-shadow:0 0 30px rgba(255,121,0,.2)}
 .upload-icon{font-size:3rem;margin-bottom:1rem;display:inline-block;transition:var(--tr)}
 .upload:hover .upload-icon{transform:scale(1.1) translateY(-5px)}
 .upload-text{font-weight:600;font-size:1.1rem;margin-bottom:.5rem}
 .upload-sub{color:var(--gry);font-size:.9rem}
-#preview{display:none;max-width:100%;max-height:250px;border-radius:var(--r-md);margin-top:1.5rem;border:2px solid rgba(255,255,255,.1)}
+
+/* 🌟 CORRECTION ICI : Cache le texte quand l'image est chargée pour bien voir l'aperçu */
+.upload.has-image { padding: 1rem; border-style: solid; }
+.upload.has-image .upload-icon, .upload.has-image .upload-text, .upload.has-image .upload-sub { display: none; }
+.upload.has-image #preview { margin-top: 0; }
+
+#preview{display:none;max-width:100%;max-height:250px;border-radius:var(--r-md);border:2px solid rgba(255,255,255,.1);margin: 0 auto;}
+
 .status{display:none;padding:1rem;border-radius:var(--r-md);font-weight:600;text-align:center;align-items:center;justify-content:center;gap:.8rem}
 .status.load{background:rgba(255,121,0,.1);color:var(--org);border:1px solid rgba(255,121,0,.2);display:flex}
 .status.err{background:rgba(239,68,68,.1);color:#FCA5A5;border:1px solid rgba(239,68,68,.2)}
@@ -71,7 +80,6 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
 .btn-tog:hover{background:rgba(255,121,0,.2)}
 #toast{position:fixed;bottom:30px;right:30px;background:#22C55E;color:#fff;padding:1rem 1.5rem;border-radius:8px;font-weight:600;font-size:.9rem;box-shadow:0 10px 30px rgba(0,0,0,.3);display:none;animation:slideIn .3s ease-out;z-index:1000}
 #toast.error{background:#EF4444}
-/* 🌟 NOUVEAU : Style du Footer / Signature */
 .footer{width:100%;max-width:900px;text-align:center;padding:2rem 1rem;color:var(--gry);font-size:.85rem;border-top:1px solid rgba(255,255,255,.05);margin-top:3rem}
 .footer span{color:var(--org);font-weight:800;letter-spacing:.5px}
 .footer .author{color:var(--wht);font-weight:600;transition:color .3s ease}
@@ -126,15 +134,15 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
     <div class="panel" id="t-lsi"><div class="list" id="l-lsi"></div></div>
 
     <div class="actions">
-      <button class="btn btn-pri" id="btn-copy">📋 Copier la sélection</button>
+      <button class="btn btn-pri" id="btn-copy">📋 Copier</button>
+      <button class="btn btn-sec" id="btn-dl">💾 Télécharger (.txt)</button>
       <button class="btn btn-sec" id="btn-csv">📊 Export CSV</button>
-      <button class="btn btn-tog" id="btn-format">⚙️ Formater (Espaces)</button>
+      <button class="btn btn-tog" id="btn-format">⚙️ Formater</button>
       <button class="btn btn-sec" id="btn-clr" style="flex:0;">🗑️</button>
     </div>
   </div>
 </div>
 
-<!-- 🌟 NOUVEAU : La signature -->
 <footer class="footer">
   <p>Propulsé par <span>ADV FMI</span> · Développé par <span class="author">Georges Eleman</span></p>
 </footer>
@@ -164,7 +172,15 @@ async function handle(f) {
   if (!f.type.startsWith('image/')) return showMsg('Image invalide.', 'err');
   if (f.size > 5 * 1024 * 1024) return showMsg('Image trop lourde (max 5 Mo).', 'err');
   
-  const r = new FileReader(); r.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; }; r.readAsDataURL(f);
+  const r = new FileReader(); 
+  r.onload = e => { 
+    preview.src = e.target.result; 
+    preview.style.display = 'block'; 
+    // 🌟 CORRECTION : Cache le texte pour bien voir l'aperçu
+    drop.classList.add('has-image');
+  }; 
+  r.readAsDataURL(f);
+  
   showMsg('Analyse en cours...', 'load'); ws.style.display = 'none'; $('search').value = '';
   
   try {
@@ -176,31 +192,15 @@ async function handle(f) {
 
 async function ocr(f) {
   const fd = new FormData(); 
-  fd.append('file', f); 
-  fd.append('language', 'fre'); 
-  fd.append('OCREngine', '2'); 
-  fd.append('scale', 'true');
+  fd.append('file', f); fd.append('language', 'fre'); fd.append('OCREngine', '2'); fd.append('scale', 'true');
   
   try {
-    const res = await fetch('https://api.ocr.space/parse/image', { 
-      method: 'POST', 
-      headers: { 'apikey': KEY_OCR }, 
-      body: fd 
-    });
-    
-    // Gestion des erreurs de l'API
-    if (!res.ok) {
-      throw new Error(`Erreur serveur OCR : Code ${res.status}`);
-    }
-
+    const res = await fetch('https://api.ocr.space/parse/image', { method: 'POST', headers: { 'apikey': KEY_OCR }, body: fd });
+    if (!res.ok) throw new Error(`Erreur serveur OCR : Code ${res.status}`);
     const d = await res.json(); 
-    if (d.IsErroredOnProcessing) {
-      throw new Error(d.ErrorMessage?.[0] || 'Erreur de traitement OCR');
-    }
+    if (d.IsErroredOnProcessing) throw new Error(d.ErrorMessage?.[0] || 'Erreur de traitement OCR');
     return d.ParsedResults?.[0]?.ParsedText || '';
-    
   } catch (error) {
-    // Gestion de l'erreur "Failed to fetch"
     if (error.message.includes('fetch') || error.message.includes('NetworkError')) {
       throw new Error("Erreur réseau : Vérifie ta connexion Internet et que tu utilises bien le lien HTTPS (Vercel).");
     }
@@ -255,7 +255,7 @@ window.removeItem = (key, val) => {
 
 $('btn-format').onclick = () => {
   isFormatted = !isFormatted;
-  $('btn-format').textContent = isFormatted ? '⚙️ Format Collé' : '⚙️ Formater (Espaces)';
+  $('btn-format').textContent = isFormatted ? '⚙️ Format Collé' : '⚙️ Formater';
   renderCurrentTab();
 };
 
@@ -274,29 +274,58 @@ function showMsg(txt, type) {
 
 function getTxt() { return [...document.querySelector('.panel.active').querySelectorAll('.val')].map(e => e.textContent).join('\n'); }
 
+// 🌟 CORRECTION : Fallback si le presse-papiers est bloqué (HTTP vs HTTPS)
 $('btn-copy').onclick = () => {
   const t = getTxt(); if (!t) return showMsg('Rien à copier.', 'err');
-  navigator.clipboard.writeText(t).then(() => showMsg('Copié !', 'ok'));
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(t).then(() => showMsg('Copié !', 'ok')).catch(() => showMsg('Erreur de copie.', 'err'));
+  } else {
+    const textArea = document.createElement("textarea");
+    textArea.value = t; document.body.appendChild(textArea); textArea.select();
+    document.execCommand('copy'); document.body.removeChild(textArea);
+    showMsg('Copié !', 'ok');
+  }
 };
 
+// 🌟 CORRECTION : Télécharger TXT proprement
+$('btn-dl').onclick = () => {
+  const t = getTxt(); if (!t) return showMsg('Rien à télécharger.', 'err');
+  const blob = new Blob([t], { type: 'text/plain;charset=utf-8' });
+  const link = document.createElement("a"); 
+  link.href = URL.createObjectURL(blob); 
+  link.download = `ADV_Export_${Date.now()}.txt`; 
+  document.body.appendChild(link); // Attache au DOM
+  link.click();
+  document.body.removeChild(link); // Détache
+  showMsg('Téléchargement réussi !', 'ok');
+};
+
+// 🌟 CORRECTION : Export CSV proprement (Corrige le bug de téléchargement mobile)
 $('btn-csv').onclick = () => {
   const activeTab = document.querySelector('.tab.active').dataset.target;
   let dataKey = activeTab === 't-num' ? 'num' : activeTab === 't-lsi' ? 'lsi' : 'sim';
   const data = currentData[dataKey];
   if (!data.length) return showMsg('Aucune donnée.', 'err');
+  
   let csv = "data:text/csv;charset=utf-8,Valeur,Fiabilite\n";
   data.forEach(r => csv += `${r.v},${r.c}%\n`);
-  const link = document.createElement("a"); link.href = encodeURI(csv); link.download = `ADV_Export_${Date.now()}.csv`; link.click();
+  
+  const link = document.createElement("a"); 
+  link.href = encodeURI(csv); 
+  link.download = `ADV_Export_${Date.now()}.csv`; 
+  document.body.appendChild(link); // Attache au DOM (CRUCIAL pour Safari/Chrome mobile)
+  link.click();
+  document.body.removeChild(link); // Détache
   showMsg('Export CSV réussi !', 'ok');
 };
 
 $('btn-clr').onclick = () => {
   preview.style.display = 'none'; preview.src = ''; file.value = ''; ws.style.display = 'none'; status.style.display = 'none'; $('search').value = '';
+  drop.classList.remove('has-image'); // 🌟 Remet le texte d'accueil
   currentData = { sim: [], num: [], lsi: [] }; updateBadges();
   ['l-sim','l-num','l-lsi'].forEach(id => $(id).innerHTML = '');
 };
 
-// LOGIQUES D'EXTRACTION
 function exSIM(t) {
   const res = []; 
   const m = t.match(/([\d][\d\s.\-()]{17,25}[\dFf])/g) || [];

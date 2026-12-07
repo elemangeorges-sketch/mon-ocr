@@ -300,4 +300,37 @@ function getTxt(){return [...document.querySelector('.panel.active').querySelect
 
 $('btn-copy').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à copier.','err');if(navigator.clipboard){navigator.clipboard.writeText(t).then(()=>msg('Copié !','ok')).catch(()=>msg('Erreur copie.','err'));}else{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);msg('Copié !','ok');}};
 
-$('btn-dl').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à télécharger.','err');const b=new Blob([t],{type:'text/plain;charset=utf-8'}),l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=`ADV_Export_
+$('btn-dl').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à télécharger.','err');const b=new Blob([t],{type:'text/plain;charset=utf-8'}),l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=`ADV_Export_${Date.now()}.txt`;document.body.appendChild(l);l.click();document.body.removeChild(l);msg('Téléchargé !','ok');};
+
+$('btn-csv').onclick=()=>{const a=document.querySelector('.tab.active').dataset.target,k=a==='t-num'?'num':a==='t-lsi'?'lsi':'sim',d=data[k];if(!d.length)return msg('Aucune donnée.','err');let c="data:text/csv;charset=utf-8,Valeur,Fiabilite\n";d.forEach(r=>c+=`${r.v},${r.c}%\n`);const l=document.createElement("a");l.href=encodeURI(c);l.download=`ADV_Export_${Date.now()}.csv`;document.body.appendChild(l);l.click();document.body.removeChild(l);msg('CSV réussi !','ok');};
+
+function resetApp(){
+  pr.style.display='none';pr.src='';fi.value='';ws.style.display='none';st.style.display='none';$('search').value='';dr.classList.remove('has-image');data={sim:[],num:[],lsi:[]};badges();updateScore();['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+$('btn-clr').onclick=resetApp;
+
+// HISTORIQUE
+function saveToHistory(){
+  let hist = JSON.parse(localStorage.getItem('adv_hist') || '[]');
+  const now = new Date();
+  const entry = { date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString().slice(0,5), data: JSON.parse(JSON.stringify(data)) };
+  hist.unshift(entry); if(hist.length > 10) hist.pop(); localStorage.setItem('adv_hist', JSON.stringify(hist));
+}
+function openHist(){
+  const modal = $('histModal'), list = $('histList'); let hist = JSON.parse(localStorage.getItem('adv_hist') || '[]'); list.innerHTML = '';
+  if(!hist.length){ list.innerHTML = '<p style="color:var(--g);text-align:center;">Aucun historique.</p>'; } 
+  else { hist.forEach((h, idx) => { const total = h.data.sim.length + h.data.num.length + h.data.lsi.length; list.innerHTML += `<div class="hist-item"><div><div style="font-weight:800;margin-bottom:5px;">${total} élément(s)</div><div class="hist-date">${h.date}</div></div><button class="hist-btn" onclick="loadHist(${idx})">Charger</button></div>`; }); }
+  modal.style.display = 'flex';
+}
+function loadHist(idx){ let hist = JSON.parse(localStorage.getItem('adv_hist') || '[]'); if(hist[idx]){ data = hist[idx].data; badges(); updateScore(); render(); ws.style.display = 'block'; dr.classList.add('has-image'); pr.style.display = 'none'; closeHist(); msg('Historique chargé !', 'ok'); } }
+function closeHist(){ $('histModal').style.display = 'none'; }
+window.onclick = function(event) { if (event.target == $('histModal')) closeHist(); }
+
+// REGEX
+function exSIM(t){const r=[],m=t.match(/([\d][\d\s.\-()]{17,25}[\dFf])/g)||[];m.forEach(x=>{const s=x.trim();if(s.startsWith('89')&&/[Ff]$/.test(s)){const p=s.replace(/[\s.\-()]/g,'').toUpperCase();if(p.length===20&&/^89\d{17}F$/.test(p))r.push({v:p,c:s===p?100:85});}});return r;}
+function exNUM(t){const r=[],c=t.replace(/[^\d]/g,'');for(let i=0;i<=c.length-10;i++){const b=c.substring(i,i+10);if(b.startsWith('27')||b.startsWith('07'))r.push({v:b,c:95});}return r;}
+function exLSI(t){const r=[],m=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];m.forEach(x=>{const p=x.toUpperCase();r.push({v:p,c:x===p?100:90});});return r;}
+</script>
+</body>
+</html>

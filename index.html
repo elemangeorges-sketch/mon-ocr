@@ -115,7 +115,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
     <div class="tabs">
       <button class="tab active" data-target="t-sim">📇 Réf. SIM <span class="badge" id="b-sim">0</span></button>
       <button class="tab" data-target="t-num">📞 Numéros <span class="badge" id="b-num">0</span></button>
-      <button class="tab" data-target="t-lsi">🔖 LSI / LS <span class="badge" id="b-lsi">0</span></button>
+      <button class="tab" data-target="t-lsi">🔖 Lien <span class="badge" id="b-lsi">0</span></button>
     </div>
     <div class="panel active" id="t-sim"><div class="list" id="l-sim"></div></div>
     <div class="panel" id="t-num"><div class="list" id="l-num"></div></div>
@@ -275,19 +275,16 @@ async function ocr(f){
 function process(t){
   if(!t||!t.trim())return msg('Aucun texte détecté.','err');
 
-  // 1. Extraction des SIM (gère le texte continu et le texte découpé sur plusieurs lignes de la puce)
   const alnumStream=t.replace(/[^A-Z0-9]/gi,'').toUpperCase();
   const simMatches=alnumStream.match(/89\d{17}F/g)||[];
   data.sim=dedupByVal(simMatches.map(x=>({v:x,c:100})));
 
-  // 2. Nettoyage avant extraction des numéros pour éviter ICCID, IMSI, PUK1 et PIN1
   let textForNums=t
     .replace(/\b(PUK1|PIN1|IMSI)\b[\s:.-]*[\d\s.-]+/gi,' ')
     .replace(/I[M1]S[I1][\s:]*\d+/gi,' ')
     .replace(/89[\d\s.\-()]{15,35}F?/gi,' ')
     .replace(/\b612\d{10,15}\b/g,' ');
 
-  // 3. Extraction des numéros
   const numStr=textForNums.replace(/[^\d]/g,'');
   const numMatches=numStr.match(/(07|27)\d{8}/g)||[];
   const blacklist=['2745464010', '2745403216', '2745401046'];
@@ -297,7 +294,6 @@ function process(t){
       .map(x=>({v:x,c:95}))
   );
 
-  // 4. Extraction LSI
   const lsiMatches=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];
   data.lsi=dedupByVal(lsiMatches.map(x=>({v:x,c:100})));
 
@@ -353,7 +349,7 @@ function renderHist(){
       <div class="hist-card" onclick="loadHist(${i})">
         <div class="hist-date">📅 ${escapeHtml(h.date)}</div>
         <div class="hist-stats">
-          <span>${s} SIM</span> · <span>${n} Num</span> · <span>${l} LSI</span>
+          <span>${s} SIM</span> · <span>${n} Num</span> · <span>${l} Lien</span>
         </div>
       </div>
     `;

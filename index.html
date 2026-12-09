@@ -177,21 +177,44 @@ async function ocr(f){
 function process(t){
   if(!t||!t.trim())return msg('Aucun texte détecté.','err');
   
-  // 1. Extraction des SIM
-  data.sim=exSIM(t);
+  // 1. Extraction des SIM (méthode robuste en supprimant les espaces pour trouver le format exact)
+  data.sim=[];
+  const cleanT=t.replace(/[\s.\-()]/g,'');
+  const simMatches=cleanT.match(/89\d{17}F/gi)||[];
+  simMatches.forEach(x=>data.sim.push({v:x.toUpperCase(),c:100}));
   
-  // 2. Nettoyage ULTRA-AGRESSIF du texte pour les numéros
-  let textForNums = t;
-  // Supprime le mot IMSI et tout ce qui suit
-  textForNums = textForNums.replace(/I[M1]S[I1][\s:]*\d+/gi, ' '); 
-  // Supprime les séquences de type SIM (89...F)
-  textForNums = textForNums.replace(/89[\d\s.\-()]{15,25}[Ff]/gi, ' '); 
-  // Supprime les fragments du code-barres spécifiques à ta carte SIM
-  textForNums = textForNums.replace(/274540\d*/gi, ' '); 
+  // 2. Nettoyage du texte pour extraire les numéros
+  let textForNums=t;
+  // Supprime les mots IMSI et leurs chiffres
+  textForNums=textForNums.replace(/I[M1]S[I1][\s:]*\d+/gi,' ');
+  // Supprime tous les longs blocs de chiffres commençant par 89 ou 612 (Code-barres / IMSI)
+  textForNums=textForNums.replace(/89[\d\s.\-()]{15,30}/gi,' ');
+  textForNums=textForNums.replace(/612[\d\s.\-()]{10,20}/gi,' ');
   
   // 3. Extraction des numéros
-  data.num=exNUM(textForNums);
-  data.lsi=exLSI(t);
+  data.num=[];
+  const numStr=textForNums.replace(/[^\d]/g,'');
+  const numMatches=numStr.match(/(07|27)\d{8}/g)||[];
+  
+  // Liste noire des faux positifs connus
+  const blacklist=['2745464010', '2745403216', '2745401046'];
+  
+  numMatches.forEach(x=>{
+    // On ignore si c'est dans la blacklist ou si ça contient une séquence de code-barres
+    if(!blacklist.includes(x) && !x.includes('274540')) {
+      data.num.push({v:x,c:95});
+    }
+  });
+  
+  // 4. Extraction LSI
+  data.lsi=[];
+  const lsiMatches=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];
+  lsiMatches.forEach(x=>data.lsi.push({v:x.toUpperCase(),c:100}));
+  
+  // Nettoyage des doublons
+  data.sim=Array.from(new Set(data.sim.map(JSON.stringify))).map(JSON.parse);
+  data.num=Array.from(new Set(data.num.map(JSON.stringify))).map(JSON.parse);
+  data.lsi=Array.from(new Set(data.lsi.map(JSON.stringify))).map(JSON.parse);
   
   const all=[...data.sim,...data.num,...data.lsi];
   const sc=all.length?Math.round(all.reduce((a,c)=>a+c.c,0)/all.length):0;
@@ -276,38 +299,6 @@ $('btn-dl').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à télécharge
 $('btn-csv').onclick=()=>{const a=document.querySelector('.tab.active').dataset.target,k=a==='t-num'?'num':a==='t-lsi'?'lsi':'sim',d=data[k];if(!d.length)return msg('Aucune donnée.','err');let c="data:text/csv;charset=utf-8,Valeur,Fiabilite\n";d.forEach(r=>c+=`${r.v},${r.c}%\n`);const l=document.createElement("a");l.href=encodeURI(c);l.download=`ADV_Export_${Date.now()}.csv`;document.body.appendChild(l);l.click();document.body.removeChild(l);msg('CSV réussi !','ok');};
 
 $('btn-clr').onclick=()=>{pr.style.display='none';pr.src='';fi.value='';ws.style.display='none';st.style.display='none';$('search').value='';dr.classList.remove('has-image');data={sim:[],num:[],lsi:[]};badges();['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='');};
-
-function exSIM(t){
-  const r=[];
-  const m=t.match(/89[\d\s.\-()]{15,25}[Ff]/gi)||[];
-  m.forEach(x=>{
-    const s=x.trim();
-    const p=s.replace(/[^\dFf]/g,'').toUpperCase();
-    if(p.length===20&&/^89\d{17}F$/.test(p))r.push({v:p,c:s===p?100:85});
-  });
-  return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);
-}
-
-// 🌟 BLACKLIST ET FILTRAGE STRICT
-function exNUM(t){
-  const r=[],c=t.replace(/[^\d]/g,'');
-  const blacklist=['2745403216']; // Liste noire spécifique
-  
-  for(let i=0;i<=c.length-10;i++){
-    const b=c.substring(i,i+10);
-    // Ignore l'IMSI
-    if(b.startsWith('612')) continue; 
-    // Ignore les numéros de la blacklist
-    if(blacklist.includes(b)) continue;
-    // Ignore les séquences qui sont clairement des bouts de code-barres (ex: contient 274540)
-    if(b.includes('274540')) continue; 
-    
-    if(b.startsWith('27')||b.startsWith('07')) r.push({v:b,c:95});
-  }
-  return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);
-}
-
-function exLSI(t){const r=[],m=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];m.forEach(x=>{const p=x.toUpperCase();r.push({v:p,c:x===p?100:90});});return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}
 
 renderHist();
 </script>

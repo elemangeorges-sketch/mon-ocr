@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Solution extracteur ADV FMI - PaddleOCR Local</title>
+<title>Solution extracteur ADV FMI - OCR Local</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF7900'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='24' font-weight='900' fill='%23000' text-anchor='middle'%3EAF%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<!-- Importation de Tesseract.js (CDN stable) -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.min.js"></script>
 
 <style>
 :root {
@@ -158,7 +161,7 @@ header { position: sticky; top: 0; width: 100%; background: rgba(255, 255, 255, 
       <div class="logo" onclick="resetApp()" title="Retour à l'accueil">ADV FMI</div>
       <div class="h-title">
         <h1>Solution extracteur</h1>
-        <p>PaddleOCR · 100% local & privé</p>
+        <p>Tesseract OCR · 100% local & privé</p>
       </div>
     </div>
     <button class="btn btn-hist" onclick="openHist()">🕒 Historique</button>
@@ -210,35 +213,15 @@ header { position: sticky; top: 0; width: 100%; background: rgba(255, 255, 255, 
 </div>
 
 <footer class="footer">
-  <p>Propulsé par <a href="https://paddleocr.dev" target="_blank">PaddleOCR (Open Source)</a> · Développé par <span class="author">Georges Eleman</span></p>
+  <p>Propulsé par <a href="https://tesseract.projectnaptha.com/" target="_blank">Tesseract.js (Open Source)</a> · Développé par <span class="author">Georges Eleman</span></p>
 </footer>
 
-<script type="module">
-// Importation du SDK officiel PaddleOCR.js via CDN ESM
-import { PaddleOCR } from "https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm";
-import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.min.mjs';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.worker.min.mjs';
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.worker.min.js';
 
 const $=id=>document.getElementById(id),dr=$('drop'),fi=$('file'),pr=$('preview'),st=$('status'),ws=$('ws');
 let fmt=false,data={sim:[],num:[],lsi:[]},isProcessing=false;
-let ocrEngine = null;
-
-// Initialisation paresseuse du moteur OCR (téléchargement des modèles)
-async function getOcrEngine() {
-  if (ocrEngine) return ocrEngine;
-  msg('Chargement du moteur OCR local...', 'load');
-  try {
-    ocrEngine = await PaddleOCR.create({
-      lang: 'fr', // Français
-      ocrVersion: 'PP-OCRv5', // Modèle léger et rapide
-      ortOptions: { backend: 'auto' } // Utilise WebGPU si dispo, sinon WASM
-    });
-    return ocrEngine;
-  } catch (e) {
-    throw new Error("Impossible de charger PaddleOCR. Vérifiez votre connexion.");
-  }
-}
+let tesseractWorker = null;
 
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(e=>e.classList.remove('active'));t.classList.add('active');$(t.dataset.target).classList.add('active');render();});
 ['dragover','dragleave','drop'].forEach(e=>dr.addEventListener(e,ev=>{ev.preventDefault();ev.stopPropagation();}));
@@ -254,13 +237,14 @@ async function handleFile(f){
   
   ws.style.display = 'none'; 
   $('search').value = '';
-  data = {sim:[],num:[],lsi:[]}; // Réinitialisation pour le nouveau fichier
+  data = {sim:[],num:[],lsi:[]};
 
   try {
-    // 1. Initialiser le moteur si nécessaire
-    const engine = await getOcrEngine();
+    if(!tesseractWorker) {
+      msg('Initialisation du moteur OCR local...', 'load');
+      tesseractWorker = await Tesseract.createWorker('fra');
+    }
 
-    // 2. Traitement selon le type de fichier
     if(f.type === 'application/pdf'){
       msg(`Conversion du PDF...`,'load');
       const images = await pdfToImages(f);
@@ -268,12 +252,8 @@ async function handleFile(f){
         if(j===0) showPreview(images[j]);
         msg(`Analyse de la page ${j+1}/${images.length}...`,'load');
         
-        // PaddleOCR.js attend un Blob/File ou un Canvas
-        const result = await engine.predict(images[j]);
-        const txt = result[0]?.items?.map(i => i.text).join('\n') || '';
-        
-        if(txt) { processText(txt); }
-        if(j < images.length-1) await new Promise(r => setTimeout(r, 1000));
+        const { data: { text } } = await tesseractWorker.recognize(images[j]);
+        if(text) { processText(text); }
       }
     } 
     else if(f.type.startsWith('image/')){
@@ -281,10 +261,8 @@ async function handleFile(f){
       showPreview(f); 
       msg(`Analyse de l'image...`,'load');
       
-      const result = await engine.predict(f);
-      const txt = result[0]?.items?.map(i => i.text).join('\n') || '';
-      
-      if(txt) { processText(txt); }
+      const { data: { text } } = await tesseractWorker.recognize(f);
+      if(text) { processText(text); }
     }
 
     isProcessing = false;
@@ -316,11 +294,11 @@ async function pdfToImages(file) {
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
   const images = [];
-  const maxPages = Math.min(pdf.numPages, 10); // Limite à 10 pages
+  const maxPages = Math.min(pdf.numPages, 10); 
   
   for (let i = 1; i <= maxPages; i++) {
     const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale: 2.0 }); // Résolution moyenne
+    const viewport = page.getViewport({ scale: 2.0 }); 
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     canvas.height = viewport.height; canvas.width = viewport.width;

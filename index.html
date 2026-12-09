@@ -101,7 +101,7 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
 .hist-date{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
 .hist-btn{background:rgba(255,121,0,.1);color:var(--primary);border:1px solid rgba(255,121,0,.3);padding:.6rem 1.2rem;border-radius:var(--radius-sm);font-weight:700;cursor:pointer;transition:var(--transition);font-size:.85rem}
 .hist-btn:hover{background:var(--primary);color:#000}
-@media(max-width:768px){.header-content{flex-direction:column;gap:1rem;text-align:center}.h-title h1{font-size:1.2rem}.toolbar{flex-direction:column;align-items:stretch}.search{width:100%}.actions{flex-direction:column}.btn{width:100%}.tabs{flex-direction:column;padding:1rem;gap:.5rem;border-bottom:none}.tab{width:100%;justify-content:space-between;padding:1rem;background:var(--bg-body);border-radius:var(--radius-md);border-bottom:none}.tab.active{background:var(--bg-hover);border-bottom:none;border-left:4px solid var(--primary)}.item{flex-direction:column;align-items:flex-start;padding:1rem;position:relative;padding-right:2.5rem}.del{position:absolute;top:10px;right:10px}}
+@media(max-width:768px){.header-content{flex-direction:column;gap:1rem;text-align:center}.h-title h1{font-size:1.2rem}.toolbar{flex-direction:column;align-items:stretch}.search{width:100%}.actions{flex-direction:column}.btn{width:100%}.tabs{flex-direction:column;padding:1rem;gap:.5rem;border-bottom:none}.tab{width:100%;justify-content:space-between;padding:1rem;background:var(--bg-body);border-radius:var(--radius-md);border-bottom:none}.tab.active{background:var(--bg-hover);border-bottom:none;border-left:4px solid var(--primary)}.item{flex-direction:column;align-items:flex-start;padding:1rem}.del{position:absolute;top:10px;right:10px}.item{position:relative;padding-right:2.5rem}}
 </style>
 </head>
 <body>
@@ -127,18 +127,18 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
     <button class="btn btn-hist" onclick="openHist()">🕒 Historique</button>
   </div>
 </header>
-
+  
 <div class="app">
   <div class="upload" id="drop">
     <span class="upload-icon">📥</span>
     <div class="upload-text">Glissez vos fichiers ici</div>
-    <div class="upload-sub">Images (JPG, PNG, WEBP) ou PDF · Traitement multiple autorisé</div>
+    <div class="upload-sub">Images (JPG, PNG) ou PDF · Traitement multiple autorisé</div>
     <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
     <img id="preview" alt="Aperçu">
   </div>
-
+  
   <div class="status" id="status"></div>
-
+  
   <div class="workspace" id="ws">
     <div class="toolbar">
       <div class="comp">
@@ -151,24 +151,24 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
         <input type="text" id="search" placeholder="Rechercher un numéro ou une référence...">
       </div>
     </div>
-
+    
     <div class="tabs">
       <button class="tab active" data-target="t-sim">📇 Réf. SIM <span class="badge" id="b-sim">0</span></button>
       <button class="tab" data-target="t-num">📞 Numéros <span class="badge" id="b-num">0</span></button>
       <button class="tab" data-target="t-lsi">🔖 LSI / LS <span class="badge" id="b-lsi">0</span></button>
     </div>
-
+    
     <div class="panel active" id="t-sim"><div class="list" id="l-sim"></div></div>
     <div class="panel" id="t-num"><div class="list" id="l-num"></div></div>
     <div class="panel" id="t-lsi"><div class="list" id="l-lsi"></div></div>
-
+    
     <div class="actions-wrapper">
       <button class="btn btn-add" id="btn-add">➕ Ajouter d'autres fichiers à la suite</button>
       <div class="actions">
         <button class="btn btn-pri" id="btn-copy">📋 Copier la sélection</button>
         <button class="btn btn-sec" id="btn-dl">💾 .txt</button>
         <button class="btn btn-sec" id="btn-csv">📊 .csv</button>
-        <button class="btn btn-tog" id="btn-format">⚙️ Formater (Espaces)</button>
+        <button class="btn btn-tog" id="btn-format">⚙️ Formater</button>
         <button class="btn btn-sec" id="btn-clr" style="flex:0;padding:0.9rem;" title="Tout effacer">🗑️</button>
       </div>
     </div>
@@ -176,511 +176,236 @@ header{position:sticky;top:0;width:100%;background:rgba(9,9,11,.8);backdrop-filt
 </div>
 
 <footer class="footer">
-  <p>Propulsé par <a href="https://ocr.space" target="_blank" rel="noopener noreferrer">OCR.space</a> · Développé par <span class="author">Georges Eleman</span></p>
+  <p>Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> · Développé par <span class="author">Georges Eleman</span></p>
 </footer>
 
 <script>
 const pdfjsLib = window['pdfjs-dist/build/pdf'];
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.worker.min.js';
 
-const K = 'K8129081870315288957';
-const $ = id => document.getElementById(id);
-const dr = $('drop'), fi = $('file'), pr = $('preview'), st = $('status'), ws = $('ws');
+const K='K8129081870315288957',$=id=>document.getElementById(id),dr=$('drop'),fi=$('file'),pr=$('preview'),st=$('status'),ws=$('ws');
+let fmt=false,data={sim:[],num:[],lsi:[]},isProcessing=false;
 
-let fmt = false;
-let data = { sim: [], num: [], lsi: [] };
-let isProcessing = false;
-let toastTimer = null;
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, m => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[m]));
-}
-
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-document.querySelectorAll('.tab').forEach(t => {
-  t.onclick = () => {
-    document.querySelectorAll('.tab,.panel').forEach(e => e.classList.remove('active'));
-    t.classList.add('active');
-    $(t.dataset.target).classList.add('active');
-    render();
-  };
-});
-
-['dragover', 'dragleave', 'drop'].forEach(e => {
-  dr.addEventListener(e, ev => {
-    ev.preventDefault();
-    ev.stopPropagation();
-  });
-});
-dr.addEventListener('dragover', () => dr.classList.add('drag'));
-dr.addEventListener('dragleave', () => dr.classList.remove('drag'));
-dr.addEventListener('drop', e => {
-  dr.classList.remove('drag');
-  if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
-});
-dr.onclick = () => fi.click();
-fi.onchange = () => {
-  if (fi.files.length) handleFiles(fi.files);
-};
-$('search').addEventListener('input', () => render());
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(e=>e.classList.remove('active'));t.classList.add('active');$(t.dataset.target).classList.add('active');render();});
+['dragover','dragleave','drop'].forEach(e=>dr.addEventListener(e,ev=>{ev.preventDefault();ev.stopPropagation();}));
+dr.addEventListener('dragover',()=>dr.classList.add('drag'));dr.addEventListener('dragleave',()=>dr.classList.remove('drag'));
+dr.addEventListener('drop',e=>{dr.classList.remove('drag');if(e.dataTransfer.files.length)handleFiles(e.dataTransfer.files);});
+dr.onclick=()=>fi.click();fi.onchange=()=>{if(fi.files.length)handleFiles(fi.files);};$('search').addEventListener('input',()=>render());
 $('btn-add').onclick = () => fi.click();
 
-async function handleFiles(files) {
-  if (isProcessing) return msg('Patientez, analyse en cours...', 'err');
+async function handleFiles(files){
+  if(isProcessing) return msg('Patientez, analyse en cours...','err');
   isProcessing = true;
+  
+  const isFirstBatch = (data.sim.length === 0 && data.num.length === 0 && data.lsi.length === 0);
+  if(isFirstBatch) { ws.style.display = 'none'; $('search').value = ''; }
 
-  const hadData = data.sim.length > 0 || data.num.length > 0 || data.lsi.length > 0;
-  if (!hadData) {
-    ws.style.display = 'none';
-    $('search').value = '';
-  }
-
-  let extractedAny = false;
-
-  try {
-    for (let i = 0; i < files.length; i++) {
-      const f = files[i];
-      const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
-
-      if (isPdf) {
-        msg(`Conversion du PDF ${i + 1}/${files.length}...`, 'load');
-        try {
-          const images = await pdfToImages(f);
-          for (let j = 0; j < images.length; j++) {
-            if (!hadData && i === 0 && j === 0) showPreview(images[j]);
-            msg(`Analyse page ${j + 1}/${images.length} (PDF ${i + 1})...`, 'load');
-            const txt = await ocr(images[j]);
-            if (txt && processText(txt)) extractedAny = true;
-            if (j < images.length - 1) await sleep(800);
-          }
-        } catch (e) {
-          console.error(e);
-          msg(`Erreur lecture PDF (${escapeHtml(f.name)}).`, 'err');
+  for(let i=0; i<files.length; i++) {
+    const f = files[i];
+    
+    if(f.type === 'application/pdf'){
+      msg(`Conversion du PDF ${i+1}/${files.length}...`,'load');
+      try {
+        const images = await pdfToImages(f);
+        for(let j=0; j<images.length; j++){
+          if(isFirstBatch && i===0 && j===0) showPreview(images[j]);
+          msg(`Analyse page ${j+1}/${images.length} (PDF ${i+1})...`,'load');
+          const txt = await ocr(images[j]);
+          if(txt) { processText(txt); }
+          if(j < images.length-1) await new Promise(r => setTimeout(r, 1000));
         }
-      } else if (f.type.startsWith('image/')) {
-        if (f.size > 5 * 1024 * 1024) {
-          msg(`Image ignorée (> 5 Mo) : ${escapeHtml(f.name)}`, 'err');
-          continue;
-        }
-        if (!hadData && i === 0) showPreview(f);
-        msg(`Analyse image ${i + 1}/${files.length}...`, 'load');
-        try {
-          const txt = await ocr(f);
-          if (txt && processText(txt)) extractedAny = true;
-          if (i < files.length - 1) await sleep(800);
-        } catch (e) {
-          console.error(e);
-          msg(e.message || 'Erreur lecture image.', 'err');
-        }
-      }
+      } catch(e) { console.error(e); msg('Erreur lecture PDF.', 'err'); }
+    } 
+    else if(f.type.startsWith('image/')){
+      if(f.size > 5*1024*1024) continue;
+      if(isFirstBatch && i === 0) showPreview(f); 
+      msg(`Analyse image ${i+1}/${files.length}...`,'load');
+      try {
+        const txt = await ocr(f);
+        if(txt) { processText(txt); }
+        if(i < files.length-1) await new Promise(r => setTimeout(r, 1000));
+      } catch(e) { console.error(e); msg('Erreur lecture image.', 'err'); }
     }
-  } finally {
-    isProcessing = false;
-    fi.value = '';
   }
 
-  badges();
-  updateScore();
-  render();
+  isProcessing = false;
+  badges(); ws.style.display = 'block'; updateScore();
+  
+  if(data.num.length) document.querySelector('[data-target="t-num"]').click();
+  else if(data.lsi.length) document.querySelector('[data-target="t-lsi"]').click();
+  else document.querySelector('[data-target="t-sim"]').click();
 
-  const total = data.sim.length + data.num.length + data.lsi.length;
-  if (total > 0) {
-    ws.style.display = 'block';
-    if (!hadData) {
-      if (data.num.length) document.querySelector('[data-target="t-num"]').click();
-      else if (data.lsi.length) document.querySelector('[data-target="t-lsi"]').click();
-      else document.querySelector('[data-target="t-sim"]').click();
-    }
-    msg(extractedAny ? 'Extraction réussie !' : 'Analyse terminée (aucun nouvel élément).', 'ok');
-    saveToHistory();
-  } else {
-    msg('Aucune donnée reconnue.', 'err');
-  }
+  if(data.sim.length > 0 || data.num.length > 0 || data.lsi.length > 0) { msg('Extraction réussie !','ok'); saveToHistory(); } 
+  else { msg('Aucune donnée reconnue.','err'); }
+  
+  fi.value = '';
 }
 
 function showPreview(fileOrBlob) {
   const r = new FileReader();
-  r.onload = e => {
-    pr.src = e.target.result;
-    pr.style.display = 'block';
-    dr.classList.add('has-image');
-  };
+  r.onload = e => { pr.src = e.target.result; pr.style.display = 'block'; dr.classList.add('has-image'); };
   r.readAsDataURL(fileOrBlob);
 }
 
+// 🌟 AMÉLIORATION MAJEURE : CONTRASTE (Noir & Blanc) ET HAUTE RÉSOLUTION
 async function pdfToImages(file) {
   const arrayBuffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
   const images = [];
-  const maxPages = Math.min(pdf.numPages, 10);
-
+  const maxPages = Math.min(pdf.numPages, 10); 
+  
   for (let i = 1; i <= maxPages; i++) {
     const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale: 2.2 });
+    const viewport = page.getViewport({ scale: 3.0 }); // Très haute résolution
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
+    canvas.height = viewport.height; 
     canvas.width = viewport.width;
-    canvas.height = viewport.height;
-
-    await page.render({ canvasContext: context, viewport }).promise;
-
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-    if (blob) {
-      images.push(new File([blob], `page_${i}.jpg`, { type: 'image/jpeg' }));
+    
+    await page.render({ canvasContext: context, viewport: viewport }).promise;
+    
+    // 🌟 FILTRE DE CONTRASTE : Améliore radicalement la lecture de l'OCR
+    const imgData = context.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = imgData.data;
+    for (let p = 0; p < pixels.length; p += 4) {
+      // Conversion en niveaux de gris
+      const gray = (pixels[p] * 0.3 + pixels[p+1] * 0.59 + pixels[p+2] * 0.11);
+      // Binarisation : Si c'est clair, on rend blanc pur (255). Si c'est sombre, on rend noir pur (0).
+      const val = gray > 180 ? 255 : 0; 
+      pixels[p] = pixels[p+1] = pixels[p+2] = val;
     }
-    canvas.width = 0;
-    canvas.height = 0;
+    context.putImageData(imgData, 0, 0);
+    
+    // On utilise le format PNG pour ne pas perdre la netteté du texte Noir & Blanc
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    
+    // Si l'image PNG est trop lourde (> 1.5 Mo), on la repasse en JPEG
+    let finalBlob = blob;
+    if (blob.size > 1.5 * 1024 * 1024) {
+      finalBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    }
+    
+    const fileObj = new File([finalBlob], `page_${i}.png`, { type: finalBlob.type });
+    images.push(fileObj);
   }
   return images;
 }
 
-async function ocr(f) {
-  const fd = new FormData();
-  fd.append('file', f);
-  fd.append('language', 'fre');
-  fd.append('OCREngine', '2');
-  fd.append('scale', 'true');
-
-  try {
-    const res = await fetch('https://api.ocr.space/parse/image', {
-      method: 'POST',
-      headers: { apikey: K },
-      body: fd
-    });
-    if (!res.ok) throw new Error(`Erreur serveur OCR (${res.status})`);
-    const d = await res.json();
-    if (d.IsErroredOnProcessing) {
-      throw new Error(d.ErrorMessage?.[0] || 'Erreur traitement OCR');
-    }
-    return d.ParsedResults?.map(r => r.ParsedText || '').join('\n') || '';
-  } catch (e) {
-    if (e.name === 'TypeError' || /fetch|network/i.test(e.message)) {
-      throw new Error('Erreur réseau lors de l’appel OCR.');
-    }
+async function ocr(f){
+  const fd=new FormData();
+  fd.append('file',f);
+  fd.append('language','fre');
+  fd.append('OCREngine','2');
+  fd.append('scale','true');
+  fd.append('isTable','true'); // 🌟 Indique à l'API que c'est un tableau pour séparer les colonnes
+  fd.append('detectOrientation','true'); // Détecte si la page est penchée
+  
+  try{
+    const res=await fetch('https://api.ocr.space/parse/image',{method:'POST',headers:{'apikey':K},body:fd});
+    if(!res.ok)throw new Error(`Code ${res.status}`);
+    const d=await res.json();
+    if(d.IsErroredOnProcessing)throw new Error(d.ErrorMessage?.[0]||'Erreur OCR');
+    return d.ParsedResults?.[0]?.ParsedText||'';
+  }catch(e){
+    if(e.message.includes('fetch')||e.message.includes('NetworkError'))throw new Error("Erreur réseau. Vérifiez votre connexion.");
     throw e;
   }
 }
 
-function mergeUnique(targetArr, incomingArr) {
-  let added = false;
-  for (const item of incomingArr) {
-    const existing = targetArr.find(x => x.v === item.v);
-    if (!existing) {
-      targetArr.push(item);
-      added = true;
-    } else if (item.c > existing.c) {
-      existing.c = item.c;
-    }
-  }
-  return added;
+function processText(t){
+  if(!t || !t.trim()) return;
+  const s=exSIM(t), n=exNUM(t), l=exLSI(t);
+  const addUnique = (arr, newItems) => { newItems.forEach(item => { if(!arr.find(i => i.v === item.v)) arr.push(item); }); };
+  addUnique(data.sim, s); addUnique(data.num, n); addUnique(data.lsi, l);
 }
 
-function processText(t) {
-  if (!t || !t.trim()) return false;
-  const s = exSIM(t);
-  const n = exNUM(t);
-  const l = exLSI(t);
-  const a1 = mergeUnique(data.sim, s);
-  const a2 = mergeUnique(data.num, n);
-  const a3 = mergeUnique(data.lsi, l);
-  return a1 || a2 || a3;
+function updateScore(){
+  const all=[...data.sim,...data.num,...data.lsi];
+  const sc=all.length?Math.round(all.reduce((a,c)=>a+c.c,0)/all.length):0;
+  $('comp-txt').textContent=sc+'%';$('comp-fill').style.width=sc+'%';
+  const cl=sc<50?'var(--error)':sc<80?'#EAB308':'var(--primary)';$('comp-fill').style.background=cl;$('comp-txt').style.color=cl;
 }
 
-function updateScore() {
-  const all = [...data.sim, ...data.num, ...data.lsi];
-  const sc = all.length ? Math.round(all.reduce((acc, cur) => acc + cur.c, 0) / all.length) : 0;
-  $('comp-txt').textContent = sc + '%';
-  $('comp-fill').style.width = sc + '%';
-  const cl = sc < 50 ? 'var(--error)' : sc < 80 ? '#EAB308' : 'var(--primary)';
-  $('comp-fill').style.background = cl;
-  $('comp-txt').style.color = cl;
+function badges(){$('b-sim').textContent=data.sim.length;$('b-num').textContent=data.num.length;$('b-lsi').textContent=data.lsi.length;}
+
+function render(){
+  const act=document.querySelector('.tab.active').dataset.target,q=$('search').value.toLowerCase();
+  let lid=act==='t-num'?'l-num':act==='t-lsi'?'l-lsi':'l-sim',dk=act==='t-num'?'num':act==='t-lsi'?'lsi':'sim';
+  const el=$(lid);el.innerHTML='';const items=data[dk].filter(i=>i.v.toLowerCase().includes(q));
+  if(!items.length)return el.innerHTML='<div class="empty">Aucune donnée extraite pour le moment.</div>';
+  items.forEach(i=>{let v=i.v;if(fmt&&dk==='num')v=v.replace(/(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/,'$1 $2 $3 $4 $5');el.innerHTML+=`<div class="item"><span class="val">${v}</span><span class="conf ${i.c>=90?'c-h':'c-m'}">${i.c}% fiable</span><button class="del" onclick="rm('${dk}','${i.v}')" title="Supprimer">✕</button></div>`;});
 }
 
-function badges() {
-  $('b-sim').textContent = data.sim.length;
-  $('b-num').textContent = data.num.length;
-  $('b-lsi').textContent = data.lsi.length;
+window.rm=(k,v)=>{data[k]=data[k].filter(i=>i.v!==v);badges();updateScore();render();msg('Élément supprimé','ok');};
+$('btn-format').onclick=()=>{fmt=!fmt;$('btn-format').textContent=fmt?'⚙️ Format Collé':'⚙️ Formater (Espaces)';render();};
+
+function msg(txt,typ){
+  if(typ==='load'){st.textContent=txt;st.className=`status ${typ}`;st.style.display='flex';st.innerHTML=`<div class="spinner"></div> ${txt}`;}
+  else{const t=$('toast');t.textContent=txt;t.className=typ==='ok'?'':'error';t.style.display='flex';setTimeout(()=>t.style.display='none',3000);st.style.display='none';}
 }
 
-function render() {
-  const act = document.querySelector('.tab.active').dataset.target;
-  const q = $('search').value.trim().toLowerCase();
-  const lid = act === 't-num' ? 'l-num' : act === 't-lsi' ? 'l-lsi' : 'l-sim';
-  const dk = act === 't-num' ? 'num' : act === 't-lsi' ? 'lsi' : 'sim';
+function getTxt(){return [...document.querySelector('.panel.active').querySelectorAll('.val')].map(e=>e.textContent).join('\n');}
 
-  const el = $(lid);
-  const items = data[dk].filter(i => i.v.toLowerCase().includes(q));
-  if (!items.length) {
-    el.innerHTML = '<div class="empty">Aucune donnée extraite pour le moment.</div>';
-    return;
-  }
+$('btn-copy').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à copier.','err');if(navigator.clipboard){navigator.clipboard.writeText(t).then(()=>msg('Données copiées !','ok')).catch(()=>msg('Erreur copie.','err'));}else{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);msg('Données copiées !','ok');}};
 
-  el.innerHTML = items.map(i => {
-    let displayVal = i.v;
-    if (fmt && dk === 'num') {
-      displayVal = displayVal.replace(/(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/, '$1 $2 $3 $4 $5');
-    }
-    const confClass = i.c >= 90 ? 'c-h' : 'c-m';
-    return `<div class="item">
-      <span class="val">${escapeHtml(displayVal)}</span>
-      <span class="conf ${confClass}">${escapeHtml(i.c)}% fiable</span>
-      <button class="del" onclick="rm('${dk}', '${escapeHtml(i.v)}')" title="Supprimer">✕</button>
-    </div>`;
-  }).join('');
+$('btn-dl').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à télécharger.','err');const b=new Blob([t],{type:'text/plain;charset=utf-8'}),l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=`ADV_Export_${Date.now()}.txt`;document.body.appendChild(l);l.click();document.body.removeChild(l);msg('Téléchargement réussi !','ok');};
+
+$('btn-csv').onclick=()=>{const a=document.querySelector('.tab.active').dataset.target,k=a==='t-num'?'num':a==='t-lsi'?'lsi':'sim',d=data[k];if(!d.length)return msg('Aucune donnée.','err');let c="data:text/csv;charset=utf-8,Valeur,Fiabilite\n";d.forEach(r=>c+=`${r.v},${r.c}%\n`);const l=document.createElement("a");l.href=encodeURI(c);l.download=`ADV_Export_${Date.now()}.csv`;document.body.appendChild(l);l.click();document.body.removeChild(l);msg('Export CSV réussi !','ok');};
+
+function resetApp(){
+  pr.style.display='none';pr.src='';fi.value='';ws.style.display='none';st.style.display='none';$('search').value='';dr.classList.remove('has-image');data={sim:[],num:[],lsi:[]};badges();updateScore();['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='');
+  window.scrollTo({top:0, behavior:'smooth'});
 }
+$('btn-clr').onclick=resetApp;
 
-window.rm = (k, v) => {
-  data[k] = data[k].filter(i => i.v !== v);
-  badges();
-  updateScore();
-  render();
-  msg('Élément supprimé', 'ok');
-};
-
-$('btn-format').onclick = () => {
-  fmt = !fmt;
-  $('btn-format').textContent = fmt ? '⚙️ Format Collé' : '⚙️ Formater (Espaces)';
-  render();
-};
-
-function msg(txt, typ) {
-  if (typ === 'load') {
-    st.className = 'status load';
-    st.style.display = 'flex';
-    st.innerHTML = `<div class="spinner"></div> <span>${escapeHtml(txt)}</span>`;
-  } else {
-    const t = $('toast');
-    t.textContent = txt;
-    t.className = typ === 'ok' ? '' : 'error';
-    t.style.display = 'flex';
-    st.style.display = 'none';
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      t.style.display = 'none';
-    }, 3000);
-  }
-}
-
-function getTxt() {
-  return [...document.querySelector('.panel.active').querySelectorAll('.val')]
-    .map(e => e.textContent)
-    .join('\n');
-}
-
-$('btn-copy').onclick = () => {
-  const t = getTxt();
-  if (!t) return msg('Rien à copier.', 'err');
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(t)
-      .then(() => msg('Données copiées !', 'ok'))
-      .catch(() => fallbackCopy(t));
-  } else {
-    fallbackCopy(t);
-  }
-};
-
-function fallbackCopy(t) {
-  const ta = document.createElement('textarea');
-  ta.value = t;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  try {
-    document.execCommand('copy');
-    msg('Données copiées !', 'ok');
-  } catch {
-    msg('Erreur copie.', 'err');
-  } finally {
-    document.body.removeChild(ta);
-  }
-}
-
-function triggerDownload(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const l = document.createElement('a');
-  l.href = url;
-  l.download = filename;
-  document.body.appendChild(l);
-  l.click();
-  document.body.removeChild(l);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-$('btn-dl').onclick = () => {
-  const t = getTxt();
-  if (!t) return msg('Rien à télécharger.', 'err');
-  const b = new Blob([t], { type: 'text/plain;charset=utf-8' });
-  triggerDownload(b, `ADV_Export_${Date.now()}.txt`);
-  msg('Téléchargement réussi !', 'ok');
-};
-
-$('btn-csv').onclick = () => {
-  const a = document.querySelector('.tab.active').dataset.target;
-  const k = a === 't-num' ? 'num' : a === 't-lsi' ? 'lsi' : 'sim';
-  const d = data[k];
-  if (!d.length) return msg('Aucune donnée.', 'err');
-  const lines = ['Valeur;Fiabilite'];
-  d.forEach(r => lines.push(`${r.v};${r.c}%`));
-  const b = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  triggerDownload(b, `ADV_Export_${Date.now()}.csv`);
-  msg('Export CSV réussi !', 'ok');
-};
-
-function resetApp() {
-  pr.style.display = 'none';
-  pr.src = '';
-  fi.value = '';
-  ws.style.display = 'none';
-  st.style.display = 'none';
-  $('search').value = '';
-  dr.classList.remove('has-image');
-  data = { sim: [], num: [], lsi: [] };
-  badges();
-  updateScore();
-  ['l-sim', 'l-num', 'l-lsi'].forEach(id => { $(id).innerHTML = ''; });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-$('btn-clr').onclick = resetApp;
-
-function getHistory() {
-  try {
-    return JSON.parse(localStorage.getItem('adv_hist') || '[]');
-  } catch {
-    return [];
-  }
-}
-
-function saveToHistory() {
-  const hist = getHistory();
+function saveToHistory(){
+  let hist = JSON.parse(localStorage.getItem('adv_hist') || '[]');
   const now = new Date();
-  const entry = {
-    date: `${now.toLocaleDateString()} ${now.toLocaleTimeString().slice(0, 5)}`,
-    data: JSON.parse(JSON.stringify(data))
-  };
-  hist.unshift(entry);
-  if (hist.length > 10) hist.pop();
-  localStorage.setItem('adv_hist', JSON.stringify(hist));
+  const entry = { date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString().slice(0,5), data: JSON.parse(JSON.stringify(data)) };
+  hist.unshift(entry); if(hist.length > 10) hist.pop(); localStorage.setItem('adv_hist', JSON.stringify(hist));
 }
-
-function openHist() {
-  const modal = $('histModal');
-  const list = $('histList');
-  const hist = getHistory();
-
-  if (!hist.length) {
-    list.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem 0;">Aucun historique disponible.</p>';
-  } else {
-    list.innerHTML = hist.map((h, idx) => {
-      const total = (h.data?.sim?.length || 0) + (h.data?.num?.length || 0) + (h.data?.lsi?.length || 0);
-      return `<div class="hist-item">
-        <div>
-          <div class="hist-title">${total} élément(s) extrait(s)</div>
-          <div class="hist-date">${escapeHtml(h.date)}</div>
-        </div>
-        <button class="hist-btn" onclick="loadHist(${idx})">Restaurer</button>
-      </div>`;
-    }).join('');
-  }
+function openHist(){
+  const modal = $('histModal'), list = $('histList'); let hist = JSON.parse(localStorage.getItem('adv_hist') || '[]'); list.innerHTML = '';
+  if(!hist.length){ list.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem 0;">Aucun historique disponible.</p>'; } 
+  else { hist.forEach((h, idx) => { const total = h.data.sim.length + h.data.num.length + h.data.lsi.length; list.innerHTML += `<div class="hist-item"><div><div class="hist-title">${total} élément(s) extrait(s)</div><div class="hist-date">${h.date}</div></div><button class="hist-btn" onclick="loadHist(${idx})">Restaurer</button></div>`; }); }
   modal.style.display = 'flex';
 }
+function loadHist(idx){ let hist = JSON.parse(localStorage.getItem('adv_hist') || '[]'); if(hist[idx]){ data = hist[idx].data; badges(); updateScore(); render(); ws.style.display = 'block'; dr.classList.add('has-image'); pr.style.display = 'none'; closeHist(); msg('Historique restauré !', 'ok'); } }
+function closeHist(){ $('histModal').style.display = 'none'; }
+window.onclick = function(event) { if (event.target == $('histModal')) closeHist(); }
 
-window.loadHist = idx => {
-  const hist = getHistory();
-  if (hist[idx]?.data) {
-    data = {
-      sim: Array.isArray(hist[idx].data.sim) ? hist[idx].data.sim : [],
-      num: Array.isArray(hist[idx].data.num) ? hist[idx].data.num : [],
-      lsi: Array.isArray(hist[idx].data.lsi) ? hist[idx].data.lsi : []
-    };
-    badges();
-    updateScore();
-    render();
-    ws.style.display = 'block';
-    dr.classList.add('has-image');
-    pr.style.display = 'none';
-    closeHist();
-    msg('Historique restauré !', 'ok');
-  }
-};
-
-function closeHist() {
-  $('histModal').style.display = 'none';
-}
-
-window.onclick = event => {
-  if (event.target === $('histModal')) closeHist();
-};
-
-function exSIM(t) {
-  const r = [];
-  const clean = t
-    .replace(/[oO]/g, '0')
-    .replace(/[ilI]/g, '1')
-    .replace(/[^a-zA-Z0-9]/g, '');
-
-  const regex = /89[A-Z0-9]{15,22}F?/gi;
+// 🌟 CORRECTION FINALE : ON SUPPRIME TOUS LES SAUTS DE LIGNE AVANT L'ANALYSE
+function exSIM(t){
+  const r=[];
+  // On remplace les sauts de ligne par un espace pour éviter que l'OCR coupe une ligne
+  let clean = t.replace(/[\r\n]+/g, ' ');
+  // Correction des erreurs de lecture
+  clean = clean.replace(/[oO]/g, '0').replace(/[ilI]/g, '1').replace(/[^a-zA-Z0-9 ]/g, '');
+  
+  const regex = /89[A-Z0-9]{15,22}F/gi;
   let m;
   while ((m = regex.exec(clean)) !== null) {
     let match = m[0].toUpperCase();
-    if (match.length > 20) match = match.slice(0, 20);
-    if (match.length < 18) continue;
-
-    const isExact20 = match.length === 20;
-    const conf = isExact20 ? 95 : 65;
-    r.push({ v: match, c: conf });
+    if (match.length > 20) match = match.substring(0, 20);
+    let conf = match.length === 20 ? 95 : 50;
+    r.push({v: match, c: conf});
   }
-  return r;
+  return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);
 }
 
-function exNUM(t) {
-  const r = [];
-  const seen = new Set();
-  const lines = t.split(/[\r\n]+/);
-
-  for (const line of lines) {
-    const digitsOnly = line.replace(/[^\d]/g, '');
-    const blocks = digitsOnly.match(/\d{10,}/g) || [];
-
-    for (const block of blocks) {
-      if (block.length === 10) {
-        if (/^(27|07|05|01)/.test(block) && !seen.has(block)) {
-          seen.add(block);
-          r.push({ v: block, c: 95 });
-        }
-      } else {
-        for (let i = 0; i <= block.length - 10; i++) {
-          const candidate = block.slice(i, i + 10);
-          if (/^(27|07|05|01)/.test(candidate) && !seen.has(candidate)) {
-            seen.add(candidate);
-            r.push({ v: candidate, c: 75 });
-          }
-        }
-      }
+function exNUM(t){
+  const r=[],c=t.replace(/[^\d]/g,'');
+  const blocks = c.match(/\d{10,}/g) || [];
+  blocks.forEach(block => {
+    for(let i=0; i <= block.length - 10; i += 10) {
+      const b = block.substring(i, i + 10);
+      if(b.startsWith('27') || b.startsWith('07')) r.push({v: b, c: 95});
     }
-  }
-  return r;
+  });
+  return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);
 }
 
-function exLSI(t) {
-  const r = [];
-  const seen = new Set();
-  const matches = t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi) || [];
-
-  for (const raw of matches) {
-    const upper = raw.toUpperCase();
-    if (!seen.has(upper)) {
-      seen.add(upper);
-      r.push({ v: upper, c: raw === upper ? 100 : 90 });
-    }
-  }
-  return r;
-}
+function exLSI(t){const r=[],m=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];m.forEach(x=>{const p=x.toUpperCase();r.push({v:p,c:x===p?100:90});});return r;}
 </script>
 </body>
 </html>

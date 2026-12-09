@@ -79,8 +79,6 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
 .footer span{color:var(--o);font-weight:800;letter-spacing:.5px}
 .footer .author{color:var(--w);font-weight:600;transition:color .3s ease}
 .footer .author:hover{color:var(--o)}
-
-/* 🌟 NOUVEAU : Styles de l'historique */
 .hist-sec{width:100%;margin-top:2rem;background:var(--bs);border:1px solid rgba(255,255,255,.08);border-radius:var(--r);padding:1.5rem;animation:up .6s ease forwards}
 .hist-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.05);padding-bottom:1rem;margin-bottom:1rem}
 .hist-head h2{font-size:1.1rem;color:var(--w)}
@@ -91,7 +89,6 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
 .hist-stats{font-size:.9rem;font-weight:600;display:flex;gap:10px}
 .hist-stats span{color:var(--o)}
 .hist-empty{color:var(--g);font-size:.9rem;font-style:italic}
-
 @media(max-width:768px){header{flex-direction:column;text-align:center;gap:1rem}.toolbar{flex-direction:column;align-items:stretch}.search{width:100%}.actions{flex-direction:column}.btn{width:100%}.tab{padding:1rem .5rem;font-size:.8rem}.item{flex-direction:column;align-items:flex-start;gap:.5rem;position:relative}.del{position:absolute;top:10px;right:10px}.hist-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -129,7 +126,6 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
     </div>
   </div>
 
-  <!-- 🌟 NOUVEAU : SECTION HISTORIQUE -->
   <div class="hist-sec">
     <div class="hist-head">
       <h2>🕒 Historique (10 dernières)</h2>
@@ -181,8 +177,13 @@ async function ocr(f){
 function process(t){
   if(!t||!t.trim())return msg('Aucun texte détecté.','err');
   
+  // 1. Extraction des SIM (Ciblage strict sur 89...F)
   data.sim=exSIM(t);
-  let textForNums=t.replace(/I[M1]SI[\s:]*\d+/gi,' ').replace(/89[\d\s.\-()]{17,25}[\dFf]/gi,' ');
+  
+  // 2. Nettoyage : on supprime l'IMSI et la SIM du texte
+  let textForNums=t.replace(/I[M1]SI[\s:]*\d+/gi,' ').replace(/89[\d\s.\-()]{15,25}[Ff]/gi,' ');
+  
+  // 3. Extraction des numéros sur le texte nettoyé
   data.num=exNUM(textForNums);
   data.lsi=exLSI(t);
   
@@ -196,7 +197,6 @@ function process(t){
   else if(data.lsi.length)document.querySelector('[data-target="t-lsi"]').click();
   else document.querySelector('[data-target="t-sim"]').click();
   
-  // 🌟 On sauvegarde dans l'historique si des données ont été trouvées
   if(all.length>0) { saveHist(); msg('Extraction réussie !','ok'); }
   else { msg('Aucune donnée reconnue.','err'); }
 }
@@ -271,13 +271,24 @@ $('btn-csv').onclick=()=>{const a=document.querySelector('.tab.active').dataset.
 
 $('btn-clr').onclick=()=>{pr.style.display='none';pr.src='';fi.value='';ws.style.display='none';st.style.display='none';$('search').value='';dr.classList.remove('has-image');data={sim:[],num:[],lsi:[]};badges();['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='');};
 
-function exSIM(t){const r=[],m=t.match(/([\d][\d\s.\-()]{17,25}[\dFf])/g)||[];m.forEach(x=>{const s=x.trim();if(s.startsWith('89')&&/[Ff]$/.test(s)){const p=s.replace(/[\s.\-()]/g,'').toUpperCase();if(p.length===20&&/^89\d{17}F$/.test(p))r.push({v:p,c:s===p?100:85});}});return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}
+// 🌟 NOUVELLE FONCTION EXSIM CORRIGÉE
+function exSIM(t){
+  const r=[];
+  // On cherche spécifiquement les blocs qui commencent par 89 et finissent par F
+  const m=t.match(/89[\d\s.\-()]{15,25}[Ff]/gi)||[];
+  m.forEach(x=>{
+    const s=x.trim();
+    // On nettoie tout sauf les chiffres et le F
+    const p=s.replace(/[^\dFf]/g,'').toUpperCase();
+    if(p.length===20&&/^89\d{17}F$/.test(p))r.push({v:p,c:s===p?100:85});
+  });
+  return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);
+}
 
 function exNUM(t){const r=[],c=t.replace(/[^\d]/g,'');for(let i=0;i<=c.length-10;i++){const b=c.substring(i,i+10);if(b.startsWith('612'))continue;if(b.startsWith('27')||b.startsWith('07'))r.push({v:b,c:95});}return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}
 
 function exLSI(t){const r=[],m=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];m.forEach(x=>{const p=x.toUpperCase();r.push({v:p,c:x===p?100:90});});return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}
 
-// Initialisation de l'historique au chargement de la page
 renderHist();
 </script>
 </body>

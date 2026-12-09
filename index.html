@@ -79,18 +79,34 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
 .footer span{color:var(--o);font-weight:800;letter-spacing:.5px}
 .footer .author{color:var(--w);font-weight:600;transition:color .3s ease}
 .footer .author:hover{color:var(--o)}
-@media(max-width:768px){header{flex-direction:column;text-align:center;gap:1rem}.toolbar{flex-direction:column;align-items:stretch}.search{width:100%}.actions{flex-direction:column}.btn{width:100%}.tab{padding:1rem .5rem;font-size:.8rem}.item{flex-direction:column;align-items:flex-start;gap:.5rem;position:relative}.del{position:absolute;top:10px;right:10px}}
+
+/* 🌟 NOUVEAU : Styles de l'historique */
+.hist-sec{width:100%;margin-top:2rem;background:var(--bs);border:1px solid rgba(255,255,255,.08);border-radius:var(--r);padding:1.5rem;animation:up .6s ease forwards}
+.hist-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.05);padding-bottom:1rem;margin-bottom:1rem}
+.hist-head h2{font-size:1.1rem;color:var(--w)}
+.hist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px, 1fr));gap:1rem}
+.hist-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);border-radius:var(--rm);padding:1rem;cursor:pointer;transition:var(--t)}
+.hist-card:hover{background:rgba(255,121,0,.1);border-color:var(--o);transform:translateY(-2px)}
+.hist-date{font-size:.75rem;color:var(--g);margin-bottom:.5rem}
+.hist-stats{font-size:.9rem;font-weight:600;display:flex;gap:10px}
+.hist-stats span{color:var(--o)}
+.hist-empty{color:var(--g);font-size:.9rem;font-style:italic}
+
+@media(max-width:768px){header{flex-direction:column;text-align:center;gap:1rem}.toolbar{flex-direction:column;align-items:stretch}.search{width:100%}.actions{flex-direction:column}.btn{width:100%}.tab{padding:1rem .5rem;font-size:.8rem}.item{flex-direction:column;align-items:flex-start;gap:.5rem;position:relative}.del{position:absolute;top:10px;right:10px}.hist-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div id="toast">✅ Action réussie</div>
 <div class="app">
   <header><div class="brand"><div class="logo" id="logo-home" title="Retour à l'accueil">ADV FMI</div><div class="h-title"><h1>Solution d'extraction</h1><p>Extraction intelligente & Gestion des données</p></div></div></header>
+  
   <div class="upload" id="drop">
     <span class="upload-icon">📸</span><div class="upload-text">Glissez votre image ou fichier ici</div><div class="upload-sub">ou cliquez pour parcourir vos documents</div>
     <input type="file" id="file" accept="image/*" hidden><img id="preview" alt="Aperçu">
   </div>
+
   <div class="status" id="status"></div>
+
   <div class="workspace" id="ws">
     <div class="toolbar">
       <div class="comp"><span class="comp-t">Fiabilité</span><span class="comp-s" id="comp-txt">0%</span><div class="comp-bg"><div class="comp-f" id="comp-fill"></div></div></div>
@@ -112,12 +128,24 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
       <button class="btn btn-sec" id="btn-clr" style="flex:0;">🗑️</button>
     </div>
   </div>
+
+  <!-- 🌟 NOUVEAU : SECTION HISTORIQUE -->
+  <div class="hist-sec">
+    <div class="hist-head">
+      <h2>🕒 Historique (10 dernières)</h2>
+      <button class="btn btn-sec" id="btn-clr-hist" style="flex:0;padding:.5rem 1rem;font-size:.8rem;">Effacer l'historique</button>
+    </div>
+    <div class="hist-grid" id="hist-grid"></div>
+  </div>
 </div>
+
 <footer class="footer"><p>Propulsé par <span>ADV FMI</span> · Développé par <span class="author">Georges Eleman</span></p></footer>
 
 <script>
 const K='K8129081870315288957',$=id=>document.getElementById(id),dr=$('drop'),fi=$('file'),pr=$('preview'),st=$('status'),ws=$('ws');
+const HKEY='adv_fmi_hist';
 let fmt=false,data={sim:[],num:[],lsi:[]};
+let hist=JSON.parse(localStorage.getItem(HKEY))||[];
 
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(e=>e.classList.remove('active'));t.classList.add('active');$(t.dataset.target).classList.add('active');render();});
 ['dragover','dragleave','drop'].forEach(e=>dr.addEventListener(e,ev=>{ev.preventDefault();ev.stopPropagation();}));
@@ -141,11 +169,7 @@ async function handle(f){
 
 async function ocr(f){
   const fd=new FormData();
-  fd.append('file',f);fd.append('language','fre');
-  fd.append('OCREngine','3'); 
-  fd.append('isTable','true'); 
-  fd.append('scale','true');
-  
+  fd.append('file',f);fd.append('language','fre');fd.append('OCREngine','3');fd.append('isTable','true');fd.append('scale','true');
   try{
     const res=await fetch('https://api.ocr.space/parse/image',{method:'POST',headers:{'apikey':K},body:fd});
     if(!res.ok)throw new Error(`Code ${res.status}`);
@@ -157,13 +181,8 @@ async function ocr(f){
 function process(t){
   if(!t||!t.trim())return msg('Aucun texte détecté.','err');
   
-  // 1. Extraction des SIM
   data.sim=exSIM(t);
-  
-  // 🌟 CORRECTION ICI : On supprime les SIM du texte pour éviter qu'elles soient lues comme des numéros
-  let textForNums = t.replace(/89[\d\s.\-()]{17,25}[\dFf]/gi, ' ');
-  
-  // 2. Extraction des autres données
+  let textForNums=t.replace(/I[M1]SI[\s:]*\d+/gi,' ').replace(/89[\d\s.\-()]{17,25}[\dFf]/gi,' ');
   data.num=exNUM(textForNums);
   data.lsi=exLSI(t);
   
@@ -171,12 +190,58 @@ function process(t){
   const sc=all.length?Math.round(all.reduce((a,c)=>a+c.c,0)/all.length):0;
   $('comp-txt').textContent=sc+'%';$('comp-fill').style.width=sc+'%';
   const cl=sc<50?'#EF4444':sc<80?'#EAB308':'var(--o)';$('comp-fill').style.background=cl;$('comp-txt').style.color=cl;
+  
   badges();ws.style.display='block';
   if(data.num.length)document.querySelector('[data-target="t-num"]').click();
   else if(data.lsi.length)document.querySelector('[data-target="t-lsi"]').click();
   else document.querySelector('[data-target="t-sim"]').click();
-  msg(all.length?'Extraction réussie !':'Aucune donnée.',all.length?'ok':'err');
+  
+  // 🌟 On sauvegarde dans l'historique si des données ont été trouvées
+  if(all.length>0) { saveHist(); msg('Extraction réussie !','ok'); }
+  else { msg('Aucune donnée reconnue.','err'); }
 }
+
+function saveHist(){
+  const entry={
+    date:new Date().toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}),
+    data:JSON.parse(JSON.stringify(data)),
+    sim:data.sim.length, num:data.num.length, lsi:data.lsi.length
+  };
+  hist.unshift(entry);
+  if(hist.length>10) hist.pop();
+  localStorage.setItem(HKEY,JSON.stringify(hist));
+  renderHist();
+}
+
+function renderHist(){
+  const el=$('hist-grid');
+  if(!hist.length){el.innerHTML='<div class="hist-empty">Aucun historique pour le moment.</div>';return;}
+  el.innerHTML=hist.map((h,i)=>`
+    <div class="hist-card" onclick="loadHist(${i})">
+      <div class="hist-date">📅 ${h.date}</div>
+      <div class="hist-stats">
+        <span>${h.sim} SIM</span> · <span>${h.num} Num</span> · <span>${h.lsi} LSI</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+window.loadHist=(idx)=>{
+  data=JSON.parse(JSON.stringify(hist[idx].data));
+  pr.style.display='none'; dr.classList.remove('has-image');
+  $('search').value=''; badges(); ws.style.display='block';
+  if(data.num.length)document.querySelector('[data-target="t-num"]').click();
+  else if(data.lsi.length)document.querySelector('[data-target="t-lsi"]').click();
+  else document.querySelector('[data-target="t-sim"]').click();
+  msg('Chargé depuis l\'historique','ok');
+  window.scrollTo({top:ws.offsetTop-20,behavior:'smooth'});
+};
+
+$('btn-clr-hist').onclick=()=>{
+  if(confirm("Voulez-vous vraiment effacer tout l'historique ?")){
+    hist=[]; localStorage.removeItem(HKEY); renderHist(); msg('Historique effacé','ok');
+  }
+};
 
 function badges(){$('b-sim').textContent=data.sim.length;$('b-num').textContent=data.num.length;$('b-lsi').textContent=data.lsi.length;}
 
@@ -208,10 +273,12 @@ $('btn-clr').onclick=()=>{pr.style.display='none';pr.src='';fi.value='';ws.style
 
 function exSIM(t){const r=[],m=t.match(/([\d][\d\s.\-()]{17,25}[\dFf])/g)||[];m.forEach(x=>{const s=x.trim();if(s.startsWith('89')&&/[Ff]$/.test(s)){const p=s.replace(/[\s.\-()]/g,'').toUpperCase();if(p.length===20&&/^89\d{17}F$/.test(p))r.push({v:p,c:s===p?100:85});}});return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}
 
-// 🌟 CORRECTION ICI : La fonction ne traitera que le texte nettoyé envoyé par process()
-function exNUM(t){const r=[],c=t.replace(/[^\d]/g,'');for(let i=0;i<=c.length-10;i++){const b=c.substring(i,i+10);if(b.startsWith('27')||b.startsWith('07'))r.push({v:b,c:95});}return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}
+function exNUM(t){const r=[],c=t.replace(/[^\d]/g,'');for(let i=0;i<=c.length-10;i++){const b=c.substring(i,i+10);if(b.startsWith('612'))continue;if(b.startsWith('27')||b.startsWith('07'))r.push({v:b,c:95});}return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}
 
 function exLSI(t){const r=[],m=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];m.forEach(x=>{const p=x.toUpperCase();r.push({v:p,c:x===p?100:90});});return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}
+
+// Initialisation de l'historique au chargement de la page
+renderHist();
 </script>
 </body>
 </html>

@@ -174,6 +174,16 @@ async function ocr(f){
   }catch(e){if(e.message.includes('fetch')||e.message.includes('NetworkError'))throw new Error("Erreur réseau. Vérifiez votre connexion HTTPS.");throw e;}
 }
 
+function dedupByVal(arr){
+  const seen=new Set();
+  return arr.filter(item=>{
+    const key=String(item.v).trim().toUpperCase();
+    if(seen.has(key))return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function process(t){
   if(!t||!t.trim())return msg('Aucun texte détecté.','err');
   
@@ -211,10 +221,10 @@ function process(t){
   const lsiMatches=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];
   lsiMatches.forEach(x=>data.lsi.push({v:x.toUpperCase(),c:100}));
   
-  // Nettoyage des doublons
-  data.sim=Array.from(new Set(data.sim.map(JSON.stringify))).map(JSON.parse);
-  data.num=Array.from(new Set(data.num.map(JSON.stringify))).map(JSON.parse);
-  data.lsi=Array.from(new Set(data.lsi.map(JSON.stringify))).map(JSON.parse);
+  // Nettoyage des doublons (SIM, Numéros et LSI)
+  data.sim=dedupByVal(data.sim);
+  data.num=dedupByVal(data.num);
+  data.lsi=dedupByVal(data.lsi);
   
   const all=[...data.sim,...data.num,...data.lsi];
   const sc=all.length?Math.round(all.reduce((a,c)=>a+c.c,0)/all.length):0;
@@ -256,7 +266,12 @@ function renderHist(){
 }
 
 window.loadHist=(idx)=>{
-  data=JSON.parse(JSON.stringify(hist[idx].data));
+  const loaded=JSON.parse(JSON.stringify(hist[idx].data));
+  data={
+    sim:dedupByVal(loaded.sim||[]),
+    num:dedupByVal(loaded.num||[]),
+    lsi:dedupByVal(loaded.lsi||[])
+  };
   pr.style.display='none'; dr.classList.remove('has-image');
   $('search').value=''; badges(); ws.style.display='block';
   if(data.num.length)document.querySelector('[data-target="t-num"]').click();

@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Solution extracteur ADV FMI - OCR Local</title>
+<title>Solution extracteur ADV FMI - IA Fusionnée</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF7900'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='24' font-weight='900' fill='%23000' text-anchor='middle'%3EAF%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<!-- Importation de Tesseract.js (CDN stable) -->
+<!-- Librairies OCR -->
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.min.js"></script>
 
@@ -40,7 +40,7 @@ header { position: sticky; top: 0; width: 100%; background: rgba(255, 255, 255, 
 .h-title h1 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px; color: var(--text-main); }
 .h-title p { color: var(--text-muted); font-size: 0.85rem; margin-top: 0.2rem; }
 
-.app { width: 100%; max-width: 1000px; padding: 2rem 1.5rem; display: flex; flex-direction: column; gap: 2rem; }
+.app { width: 100%; max-width: 1000px; padding: 2rem 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
 
 .upload { background: var(--bg-surface); border: 2px dashed var(--border-light); border-radius: var(--radius-lg); padding: 4rem 2rem; text-align: center; cursor: pointer; transition: var(--transition); position: relative; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
 .upload::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, rgba(255,121,0,0.05), transparent 70%); opacity: 0; transition: var(--transition); pointer-events: none; }
@@ -161,7 +161,7 @@ header { position: sticky; top: 0; width: 100%; background: rgba(255, 255, 255, 
       <div class="logo" onclick="resetApp()" title="Retour à l'accueil">ADV FMI</div>
       <div class="h-title">
         <h1>Solution extracteur</h1>
-        <p>Tesseract OCR · 100% local & privé</p>
+        <p>Double IA automatique (Cloud & Local)</p>
       </div>
     </div>
     <button class="btn btn-hist" onclick="openHist()">🕒 Historique</button>
@@ -169,10 +169,12 @@ header { position: sticky; top: 0; width: 100%; background: rgba(255, 255, 255, 
 </header>
   
 <div class="app">
+  <!-- Le menu a été supprimé ici -->
+  
   <div class="upload" id="drop">
     <span class="upload-icon">📥</span>
     <div class="upload-text">Glissez votre fichier ici</div>
-    <div class="upload-sub">Image (JPG, PNG) ou PDF · Traitement local</div>
+    <div class="upload-sub">Image (JPG, PNG) ou PDF · 1 seul fichier</div>
     <input type="file" id="file" accept="image/*,application/pdf" hidden>
     <img id="preview" alt="Aperçu">
   </div>
@@ -213,13 +215,13 @@ header { position: sticky; top: 0; width: 100%; background: rgba(255, 255, 255, 
 </div>
 
 <footer class="footer">
-  <p>Propulsé par <a href="https://tesseract.projectnaptha.com/" target="_blank">Tesseract.js (Open Source)</a> · Développé par <span class="author">Georges Eleman</span></p>
+  <p>Propulsé par <a href="https://ocr.space" target="_blank">OCR.space</a> & <a href="https://tesseract.projectnaptha.com/" target="_blank">Tesseract.js</a> · Développé par <span class="author">Georges Eleman</span></p>
 </footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.worker.min.js';
 
-const $=id=>document.getElementById(id),dr=$('drop'),fi=$('file'),pr=$('preview'),st=$('status'),ws=$('ws');
+const K='K8129081870315288957',$=id=>document.getElementById(id),dr=$('drop'),fi=$('file'),pr=$('preview'),st=$('status'),ws=$('ws');
 let fmt=false,data={sim:[],num:[],lsi:[]},isProcessing=false;
 let tesseractWorker = null;
 
@@ -240,20 +242,18 @@ async function handleFile(f){
   data = {sim:[],num:[],lsi:[]};
 
   try {
-    if(!tesseractWorker) {
-      msg('Initialisation du moteur OCR local...', 'load');
-      tesseractWorker = await Tesseract.createWorker('fra');
-    }
-
     if(f.type === 'application/pdf'){
       msg(`Conversion du PDF...`,'load');
       const images = await pdfToImages(f);
+      
       for(let j=0; j<images.length; j++){
         if(j===0) showPreview(images[j]);
-        msg(`Analyse de la page ${j+1}/${images.length}...`,'load');
+        msg(`Analyse page ${j+1}/${images.length}...`,'load');
         
-        const { data: { text } } = await tesseractWorker.recognize(images[j]);
-        if(text) { processText(text); }
+        const txt = await autoOcr(images[j]); // Fonction fusionnée
+        if(txt) { processText(txt); }
+        
+        if(j < images.length-1) await new Promise(r => setTimeout(r, 1000));
       }
     } 
     else if(f.type.startsWith('image/')){
@@ -261,8 +261,8 @@ async function handleFile(f){
       showPreview(f); 
       msg(`Analyse de l'image...`,'load');
       
-      const { data: { text } } = await tesseractWorker.recognize(f);
-      if(text) { processText(text); }
+      const txt = await autoOcr(f); // Fonction fusionnée
+      if(txt) { processText(txt); }
     }
 
     isProcessing = false;
@@ -281,6 +281,49 @@ async function handleFile(f){
     isProcessing = false;
   } finally {
     fi.value = '';
+  }
+}
+
+// 🌟 LE CŒUR DU SYSTÈME : L'IA FUSIONNÉE AUTOMATIQUE
+async function autoOcr(file) {
+  // 1. On tente d'abord avec OCR.space (excellent pour les tableaux et les PDF)
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('language', 'fre');
+    fd.append('OCREngine', '2');
+    fd.append('scale', 'true');
+    fd.append('isTable', 'true');
+    fd.append('detectOrientation', 'true');
+    
+    const res = await fetch('https://api.ocr.space/parse/image', {
+      method: 'POST',
+      headers: { 'apikey': K },
+      body: fd
+    });
+    
+    if (res.ok) {
+      const d = await res.json();
+      if (!d.IsErroredOnProcessing && d.ParsedResults?.[0]?.ParsedText) {
+        return d.ParsedResults[0].ParsedText;
+      }
+    }
+    console.warn("OCR.space n'a pas renvoyé de texte, basculement sur Tesseract...");
+  } catch (e) {
+    console.warn("OCR.space a échoué (réseau/limite), basculement sur Tesseract...");
+  }
+
+  // 2. Si OCR.space échoue ou renvoie du vide, on utilise Tesseract (local)
+  try {
+    if (!tesseractWorker) {
+      msg('Initialisation du moteur local de secours...', 'load');
+      tesseractWorker = await Tesseract.createWorker('fra');
+    }
+    const { data: { text } } = await tesseractWorker.recognize(file);
+    return text;
+  } catch (e) {
+    console.error("Tesseract a également échoué", e);
+    throw new Error("Impossible de lire le fichier. Vérifiez votre connexion Internet ou la qualité de l'image.");
   }
 }
 

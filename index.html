@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Solution d'extraction</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF7900'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='24' font-weight='900' fill='%23000' text-anchor='middle'%3EAF%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
@@ -141,75 +144,150 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
 const K='K8129081870315288957',$=id=>document.getElementById(id),dr=$('drop'),fi=$('file'),pr=$('preview'),st=$('status'),ws=$('ws');
 const HKEY='adv_fmi_hist';
 let fmt=false,data={sim:[],num:[],lsi:[]};
-let hist=JSON.parse(localStorage.getItem(HKEY))||[];
-
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(e=>e.classList.remove('active'));t.classList.add('active');$(t.dataset.target).classList.add('active');render();});
-['dragover','dragleave','drop'].forEach(e=>dr.addEventListener(e,ev=>{ev.preventDefault();ev.stopPropagation();}));
-dr.addEventListener('dragover',()=>dr.classList.add('drag'));dr.addEventListener('dragleave',()=>dr.classList.remove('drag'));
-dr.addEventListener('drop',e=>{dr.classList.remove('drag');if(e.dataTransfer.files.length)handle(e.dataTransfer.files[0]);});
-dr.onclick=()=>fi.click();fi.onchange=()=>{if(fi.files.length)handle(fi.files[0]);};$('search').addEventListener('input',()=>render());
-
-$('logo-home').onclick=()=>{
-  pr.style.display='none';pr.src='';fi.value='';ws.style.display='none';st.style.display='none';$('search').value='';
-  dr.classList.remove('has-image');data={sim:[],num:[],lsi:[]};badges();['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='');
-  window.scrollTo({top:0,behavior:'smooth'});
-};
-
-async function handle(f){
-  if(!f.type.startsWith('image/'))return msg('Image invalide.','err');
-  if(f.size>5*1024*1024)return msg('Image trop lourde (max 5 Mo).','err');
-  const r=new FileReader();r.onload=e=>{pr.src=e.target.result;pr.style.display='block';dr.classList.add('has-image');};r.readAsDataURL(f);
-  msg('Analyse en cours...','load');ws.style.display='none';$('search').value='';
-  try{const res=await ocr(f);if(!res)throw new Error("Aucun texte.");process(res);}catch(e){msg(e.message,'err');}
-}
-
-async function ocr(f){
-  const fd=new FormData();
-  fd.append('file',f);fd.append('language','fre');fd.append('OCREngine','3');fd.append('isTable','true');fd.append('scale','true');
-  try{
-    const res=await fetch('https://api.ocr.space/parse/image',{method:'POST',headers:{'apikey':K},body:fd});
-    if(!res.ok)throw new Error(`Code ${res.status}`);
-    const d=await res.json();if(d.IsErroredOnProcessing)throw new Error(d.ErrorMessage?.[0]||'Erreur OCR');
-    return d.ParsedResults?.[0]?.ParsedText||'';
-  }catch(e){if(e.message.includes('fetch')||e.message.includes('NetworkError'))throw new Error("Erreur réseau. Vérifiez votre connexion HTTPS.");throw e;}
-}
 
 function normVal(v){
   return String(v ?? '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
 }
 
 function dedupByVal(arr){
-  const seen=new Set();
-  const out=[];
+  const map=new Map();
   for(const item of (arr||[])){
-    const key=normVal(item && typeof item==='object' ? item.v : item);
-    if(!key || seen.has(key)) continue;
-    seen.add(key);
-    out.push({
-      v: key,
-      c: item && typeof item==='object' && typeof item.c==='number' ? item.c : 100
-    });
+    const obj=(item && typeof item==='object') ? item : {v:item, c:100};
+    const key=normVal(obj.v);
+    if(!key) continue;
+    const conf=(typeof obj.c==='number' && !Number.isNaN(obj.c)) ? Math.min(100, Math.max(0, Math.round(obj.c))) : 100;
+    if(!map.has(key)){
+      map.set(key, {v: key, c: conf});
+    } else if(conf > map.get(key).c){
+      map.get(key).c = conf;
+    }
   }
-  return out;
+  return Array.from(map.values());
+}
+
+function sanitizeHistList(rawList){
+  if(!Array.isArray(rawList)) return [];
+  return rawList.slice(0, 10).map(entry=>{
+    const d=entry?.data||{};
+    const cleanData={
+      sim:dedupByVal(d.sim),
+      num:dedupByVal(d.num),
+      lsi:dedupByVal(d.lsi)
+    };
+    return {
+      date: typeof entry?.date==='string' ? entry.date : new Date().toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}),
+      data: cleanData,
+      sim: cleanData.sim.length,
+      num: cleanData.num.length,
+      lsi: cleanData.lsi.length
+    };
+  });
+}
+
+let hist=sanitizeHistList(JSON.parse(localStorage.getItem(HKEY)||'[]'));
+localStorage.setItem(HKEY, JSON.stringify(hist));
+
+function escapeHtml(str){
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatNum(v){
+  return fmt ? v.replace(/(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/, '$1 $2 $3 $4 $5') : v;
+}
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab,.panel').forEach(e=>e.classList.remove('active'));
+  t.classList.add('active');
+  $(t.dataset.target).classList.add('active');
+  render();
+});
+
+['dragover','dragleave','drop'].forEach(e=>dr.addEventListener(e,ev=>{ev.preventDefault();ev.stopPropagation();}));
+dr.addEventListener('dragover',()=>dr.classList.add('drag'));
+dr.addEventListener('dragleave',()=>dr.classList.remove('drag'));
+dr.addEventListener('drop',e=>{dr.classList.remove('drag');if(e.dataTransfer.files.length)handle(e.dataTransfer.files[0]);});
+dr.onclick=()=>fi.click();
+fi.onchange=()=>{if(fi.files.length)handle(fi.files[0]);};
+$('search').addEventListener('input',()=>render());
+
+function resetWorkspace(){
+  pr.style.display='none';
+  pr.src='';
+  fi.value='';
+  ws.style.display='none';
+  st.style.display='none';
+  $('search').value='';
+  $('comp-txt').textContent='0%';
+  $('comp-fill').style.width='0%';
+  dr.classList.remove('has-image');
+  data={sim:[],num:[],lsi:[]};
+  badges();
+  ['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='');
+}
+
+$('logo-home').onclick=()=>{
+  resetWorkspace();
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+
+async function handle(f){
+  if(!f || !f.type.startsWith('image/'))return msg('Image invalide.','err');
+  if(f.size>5*1024*1024)return msg('Image trop lourde (max 5 Mo).','err');
+  const r=new FileReader();
+  r.onload=e=>{pr.src=e.target.result;pr.style.display='block';dr.classList.add('has-image');};
+  r.readAsDataURL(f);
+  msg('Analyse en cours...','load');
+  ws.style.display='none';
+  $('search').value='';
+  try{
+    const res=await ocr(f);
+    if(!res)throw new Error("Aucun texte.");
+    process(res);
+  }catch(e){
+    msg(e.message,'err');
+  }
+}
+
+async function ocr(f){
+  const fd=new FormData();
+  fd.append('file',f);
+  fd.append('language','fre');
+  fd.append('OCREngine','3');
+  fd.append('isTable','true');
+  fd.append('scale','true');
+  try{
+    const res=await fetch('https://api.ocr.space/parse/image',{method:'POST',headers:{'apikey':K},body:fd});
+    if(!res.ok)throw new Error(`Code ${res.status}`);
+    const d=await res.json();
+    if(d.IsErroredOnProcessing)throw new Error(d.ErrorMessage?.[0]||'Erreur OCR');
+    return d.ParsedResults?.[0]?.ParsedText||'';
+  }catch(e){
+    if(e.message.includes('fetch')||e.message.includes('NetworkError'))throw new Error("Erreur réseau. Vérifiez votre connexion HTTPS.");
+    throw e;
+  }
 }
 
 function process(t){
   if(!t||!t.trim())return msg('Aucun texte détecté.','err');
 
-  // 1. Extraction des SIM (gère le format continu et le format découpé sur plusieurs lignes de la puce)
-  // Ex: 8922503216382936236F ou 89225 / 03216 / 38293 / 6236F
+  // 1. Extraction des SIM (gère le texte continu et le texte découpé sur plusieurs lignes de la puce)
   const alnumStream=t.replace(/[^A-Z0-9]/gi,'').toUpperCase();
   const simMatches=alnumStream.match(/89\d{17}F/g)||[];
   data.sim=dedupByVal(simMatches.map(x=>({v:x,c:100})));
 
-  // 2. Nettoyage du texte pour exclure ICCID, IMSI, PUK1 et PIN1 avant d'extraire les numéros
+  // 2. Nettoyage avant extraction des numéros pour éviter ICCID, IMSI, PUK1 et PIN1
   let textForNums=t
     .replace(/\b(PUK1|PIN1|IMSI)\b[\s:.-]*[\d\s.-]+/gi,' ')
     .replace(/I[M1]S[I1][\s:]*\d+/gi,' ')
     .replace(/89[\d\s.\-()]{15,35}F?/gi,' ')
     .replace(/\b612\d{10,15}\b/g,' ');
 
-  // 3. Extraction des numéros de téléphone (10 chiffres commençant par 07 ou 27, ou 01/05/07/27)
+  // 3. Extraction des numéros
   const numStr=textForNums.replace(/[^\d]/g,'');
   const numMatches=numStr.match(/(07|27)\d{8}/g)||[];
   const blacklist=['2745464010', '2745403216', '2745401046'];
@@ -225,16 +303,24 @@ function process(t){
 
   const all=[...data.sim,...data.num,...data.lsi];
   const sc=all.length?Math.round(all.reduce((a,c)=>a+c.c,0)/all.length):0;
-  $('comp-txt').textContent=sc+'%';$('comp-fill').style.width=sc+'%';
-  const cl=sc<50?'#EF4444':sc<80?'#EAB308':'var(--o)';$('comp-fill').style.background=cl;$('comp-txt').style.color=cl;
+  $('comp-txt').textContent=sc+'%';
+  $('comp-fill').style.width=sc+'%';
+  const cl=sc<50?'#EF4444':sc<80?'#EAB308':'var(--o)';
+  $('comp-fill').style.background=cl;
+  $('comp-txt').style.color=cl;
 
-  badges();ws.style.display='block';
+  badges();
+  ws.style.display='block';
   if(data.num.length)document.querySelector('[data-target="t-num"]').click();
   else if(data.lsi.length)document.querySelector('[data-target="t-lsi"]').click();
   else document.querySelector('[data-target="t-sim"]').click();
 
-  if(all.length>0) { saveHist(); msg('Extraction réussie !','ok'); }
-  else { msg('Aucune donnée reconnue.','err'); }
+  if(all.length>0){
+    saveHist();
+    msg('Extraction réussie !','ok');
+  }else{
+    msg('Aucune donnée reconnue.','err');
+  }
 }
 
 function saveHist(){
@@ -246,10 +332,12 @@ function saveHist(){
   const entry={
     date:new Date().toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}),
     data:cleanData,
-    sim:cleanData.sim.length, num:cleanData.num.length, lsi:cleanData.lsi.length
+    sim:cleanData.sim.length,
+    num:cleanData.num.length,
+    lsi:cleanData.lsi.length
   };
   hist.unshift(entry);
-  if(hist.length>10) hist.pop();
+  hist=sanitizeHistList(hist);
   localStorage.setItem(HKEY,JSON.stringify(hist));
   renderHist();
 }
@@ -262,35 +350,45 @@ function renderHist(){
     const n=dedupByVal(h.data?.num).length;
     const l=dedupByVal(h.data?.lsi).length;
     return `
-    <div class="hist-card" onclick="loadHist(${i})">
-      <div class="hist-date">📅 ${h.date}</div>
-      <div class="hist-stats">
-        <span>${s} SIM</span> · <span>${n} Num</span> · <span>${l} LSI</span>
+      <div class="hist-card" onclick="loadHist(${i})">
+        <div class="hist-date">📅 ${escapeHtml(h.date)}</div>
+        <div class="hist-stats">
+          <span>${s} SIM</span> · <span>${n} Num</span> · <span>${l} LSI</span>
+        </div>
       </div>
-    </div>
-  `;
+    `;
   }).join('');
 }
 
 window.loadHist=(idx)=>{
-  const loaded=hist[idx]?.data||{};
+  hist=sanitizeHistList(hist);
+  const item=hist[idx];
+  if(!item)return;
   data={
-    sim:dedupByVal(loaded.sim),
-    num:dedupByVal(loaded.num),
-    lsi:dedupByVal(loaded.lsi)
+    sim:dedupByVal(item.data.sim),
+    num:dedupByVal(item.data.num),
+    lsi:dedupByVal(item.data.lsi)
   };
-  pr.style.display='none'; dr.classList.remove('has-image');
-  $('search').value=''; badges(); ws.style.display='block';
+  localStorage.setItem(HKEY,JSON.stringify(hist));
+  renderHist();
+  pr.style.display='none';
+  dr.classList.remove('has-image');
+  $('search').value='';
+  badges();
+  ws.style.display='block';
   if(data.num.length)document.querySelector('[data-target="t-num"]').click();
   else if(data.lsi.length)document.querySelector('[data-target="t-lsi"]').click();
   else document.querySelector('[data-target="t-sim"]').click();
-  msg('Chargé depuis l\'historique','ok');
+  msg("Chargé depuis l'historique",'ok');
   window.scrollTo({top:ws.offsetTop-20,behavior:'smooth'});
 };
 
 $('btn-clr-hist').onclick=()=>{
   if(confirm("Voulez-vous vraiment effacer tout l'historique ?")){
-    hist=[]; localStorage.removeItem(HKEY); renderHist(); msg('Historique effacé','ok');
+    hist=[];
+    localStorage.removeItem(HKEY);
+    renderHist();
+    msg('Historique effacé','ok');
   }
 };
 
@@ -304,32 +402,121 @@ function badges(){
 }
 
 function render(){
-  const act=document.querySelector('.tab.active').dataset.target,q=$('search').value.toLowerCase();
-  let lid=act==='t-num'?'l-num':act==='t-lsi'?'l-lsi':'l-sim',dk=act==='t-num'?'num':act==='t-lsi'?'lsi':'sim';
+  const act=document.querySelector('.tab.active').dataset.target;
+  const q=$('search').value.trim().toLowerCase();
+  const lid=act==='t-num'?'l-num':act==='t-lsi'?'l-lsi':'l-sim';
+  const dk=act==='t-num'?'num':act==='t-lsi'?'lsi':'sim';
   data[dk]=dedupByVal(data[dk]);
   badges();
-  const el=$(lid);el.innerHTML='';const items=data[dk].filter(i=>i.v.toLowerCase().includes(q));
+  const el=$(lid);
+  el.innerHTML='';
+  const items=data[dk].filter(i=>i.v.toLowerCase().includes(q));
   if(!items.length)return el.innerHTML='<div class="empty">Aucune donnée.</div>';
-  items.forEach(i=>{let v=i.v;if(fmt&&dk==='num')v=v.replace(/(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/,'$1 $2 $3 $4 $5');el.innerHTML+=`<div class="item"><span class="val">${v}</span><span class="conf ${i.c>=90?'c-h':'c-m'}">${i.c}%</span><button class="del" onclick="rm('${dk}','${i.v}')">✕</button></div>`;});
+  items.forEach(i=>{
+    const displayVal=dk==='num'?formatNum(i.v):i.v;
+    el.innerHTML+=`
+      <div class="item">
+        <span class="val">${escapeHtml(displayVal)}</span>
+        <span class="conf ${i.c>=90?'c-h':'c-m'}">${i.c}%</span>
+        <button class="del" onclick="rm('${dk}','${i.v}')" title="Supprimer">✕</button>
+      </div>
+    `;
+  });
 }
 
-window.rm=(k,v)=>{const target=normVal(v);data[k]=dedupByVal(data[k]).filter(i=>normVal(i.v)!==target);badges();render();msg('Supprimé','ok');};
-$('btn-format').onclick=()=>{fmt=!fmt;$('btn-format').textContent=fmt?'⚙️ Collé':'⚙️ Formater';render();};
+window.rm=(k,v)=>{
+  const target=normVal(v);
+  data[k]=dedupByVal(data[k]).filter(i=>normVal(i.v)!==target);
+  badges();
+  render();
+  msg('Supprimé','ok');
+};
+
+$('btn-format').onclick=()=>{
+  fmt=!fmt;
+  $('btn-format').textContent=fmt?'⚙️ Collé':'⚙️ Formater';
+  render();
+};
 
 function msg(txt,typ){
-  if(typ==='load'){st.textContent=txt;st.className=`status ${typ}`;st.style.display='flex';st.innerHTML=`<div class="spinner"></div> ${txt}`;}
-  else{const t=$('toast');t.textContent=typ==='ok'?`✅ ${txt}`:`❌ ${txt}`;t.className=typ==='ok'?'':'error';t.style.display='block';setTimeout(()=>t.style.display='none',3000);st.style.display='none';}
+  if(typ==='load'){
+    st.className=`status ${typ}`;
+    st.style.display='flex';
+    st.innerHTML=`<div class="spinner"></div> ${escapeHtml(txt)}`;
+  }else{
+    const t=$('toast');
+    t.textContent=typ==='ok'?`✅ ${txt}`:`❌ ${txt}`;
+    t.className=typ==='ok'?'':'error';
+    t.style.display='block';
+    setTimeout(()=>t.style.display='none',3000);
+    st.style.display='none';
+  }
 }
 
-function getTxt(){return [...document.querySelector('.panel.active').querySelectorAll('.val')].map(e=>e.textContent).join('\n');}
+function getFilteredActiveItems(){
+  const act=document.querySelector('.tab.active').dataset.target;
+  const dk=act==='t-num'?'num':act==='t-lsi'?'lsi':'sim';
+  const q=$('search').value.trim().toLowerCase();
+  const items=dedupByVal(data[dk]).filter(i=>i.v.toLowerCase().includes(q));
+  return {dk, items};
+}
 
-$('btn-copy').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à copier.','err');if(navigator.clipboard){navigator.clipboard.writeText(t).then(()=>msg('Copié !','ok')).catch(()=>msg('Erreur copie.','err'));}else{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);msg('Copié !','ok');}};
+function getTxt(){
+  const {dk, items}=getFilteredActiveItems();
+  return items.map(i=>dk==='num'?formatNum(i.v):i.v).join('\n');
+}
 
-$('btn-dl').onclick=()=>{const t=getTxt();if(!t)return msg('Rien à télécharger.','err');const b=new Blob([t],{type:'text/plain;charset=utf-8'}),l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=`ADV_Export_${Date.now()}.txt`;document.body.appendChild(l);l.click();document.body.removeChild(l);msg('Téléchargé !','ok');};
+$('btn-copy').onclick=()=>{
+  const t=getTxt();
+  if(!t)return msg('Rien à copier.','err');
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(t).then(()=>msg('Copié !','ok')).catch(()=>msg('Erreur copie.','err'));
+  }else{
+    const ta=document.createElement("textarea");
+    ta.value=t;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    msg('Copié !','ok');
+  }
+};
 
-$('btn-csv').onclick=()=>{const a=document.querySelector('.tab.active').dataset.target,k=a==='t-num'?'num':a==='t-lsi'?'lsi':'sim',d=dedupByVal(data[k]);if(!d.length)return msg('Aucune donnée.','err');let c="data:text/csv;charset=utf-8,Valeur,Fiabilite\n";d.forEach(r=>c+=`${r.v},${r.c}%\n`);const l=document.createElement("a");l.href=encodeURI(c);l.download=`ADV_Export_${Date.now()}.csv`;document.body.appendChild(l);l.click();document.body.removeChild(l);msg('CSV réussi !','ok');};
+$('btn-dl').onclick=()=>{
+  const t=getTxt();
+  if(!t)return msg('Rien à télécharger.','err');
+  const b=new Blob([t],{type:'text/plain;charset=utf-8'});
+  const l=document.createElement("a");
+  l.href=URL.createObjectURL(b);
+  l.download=`ADV_Export_${Date.now()}.txt`;
+  document.body.appendChild(l);
+  l.click();
+  document.body.removeChild(l);
+  URL.revokeObjectURL(l.href);
+  msg('Téléchargé !','ok');
+};
 
-$('btn-clr').onclick=()=>{pr.style.display='none';pr.src='';fi.value='';ws.style.display='none';st.style.display='none';$('search').value='';dr.classList.remove('has-image');data={sim:[],num:[],lsi:[]};badges();['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='');};
+$('btn-csv').onclick=()=>{
+  const {dk, items}=getFilteredActiveItems();
+  if(!items.length)return msg('Aucune donnée.','err');
+  const lines=['Valeur,Fiabilite'];
+  items.forEach(r=>{
+    const val=dk==='num'?formatNum(r.v):r.v;
+    const safeVal=`"${String(val).replace(/"/g,'""')}"`;
+    lines.push(`${safeVal},${r.c}%`);
+  });
+  const b=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const l=document.createElement("a");
+  l.href=URL.createObjectURL(b);
+  l.download=`ADV_Export_${Date.now()}.csv`;
+  document.body.appendChild(l);
+  l.click();
+  document.body.removeChild(l);
+  URL.revokeObjectURL(l.href);
+  msg('CSV réussi !','ok');
+};
+
+$('btn-clr').onclick=resetWorkspace;
 
 renderHist();
 </script>

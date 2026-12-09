@@ -125,7 +125,6 @@ dr.addEventListener('dragover',()=>dr.classList.add('drag'));dr.addEventListener
 dr.addEventListener('drop',e=>{dr.classList.remove('drag');if(e.dataTransfer.files.length)handle(e.dataTransfer.files[0]);});
 dr.onclick=()=>fi.click();fi.onchange=()=>{if(fi.files.length)handle(fi.files[0]);};$('search').addEventListener('input',()=>render());
 
-// 🌟 Fonction retour accueil via le logo
 $('logo-home').onclick=()=>{
   pr.style.display='none';pr.src='';fi.value='';ws.style.display='none';st.style.display='none';$('search').value='';
   dr.classList.remove('has-image');data={sim:[],num:[],lsi:[]};badges();['l-sim','l-num','l-lsi'].forEach(id=>$(id).innerHTML='');
@@ -143,8 +142,8 @@ async function handle(f){
 async function ocr(f){
   const fd=new FormData();
   fd.append('file',f);fd.append('language','fre');
-  fd.append('OCREngine','3'); // 🌟 Dernière version du moteur OCR
-  fd.append('isTable','true'); // 🌟 Optimisation pour la lecture des tableaux
+  fd.append('OCREngine','3'); 
+  fd.append('isTable','true'); 
   fd.append('scale','true');
   
   try{
@@ -157,7 +156,18 @@ async function ocr(f){
 
 function process(t){
   if(!t||!t.trim())return msg('Aucun texte détecté.','err');
-  data.sim=exSIM(t);data.num=exNUM(t);data.lsi=exLSI(t);const all=[...data.sim,...data.num,...data.lsi];
+  
+  // 1. Extraction des SIM
+  data.sim=exSIM(t);
+  
+  // 🌟 CORRECTION ICI : On supprime les SIM du texte pour éviter qu'elles soient lues comme des numéros
+  let textForNums = t.replace(/89[\d\s.\-()]{17,25}[\dFf]/gi, ' ');
+  
+  // 2. Extraction des autres données
+  data.num=exNUM(textForNums);
+  data.lsi=exLSI(t);
+  
+  const all=[...data.sim,...data.num,...data.lsi];
   const sc=all.length?Math.round(all.reduce((a,c)=>a+c.c,0)/all.length):0;
   $('comp-txt').textContent=sc+'%';$('comp-fill').style.width=sc+'%';
   const cl=sc<50?'#EF4444':sc<80?'#EAB308':'var(--o)';$('comp-fill').style.background=cl;$('comp-txt').style.color=cl;
@@ -198,6 +208,7 @@ $('btn-clr').onclick=()=>{pr.style.display='none';pr.src='';fi.value='';ws.style
 
 function exSIM(t){const r=[],m=t.match(/([\d][\d\s.\-()]{17,25}[\dFf])/g)||[];m.forEach(x=>{const s=x.trim();if(s.startsWith('89')&&/[Ff]$/.test(s)){const p=s.replace(/[\s.\-()]/g,'').toUpperCase();if(p.length===20&&/^89\d{17}F$/.test(p))r.push({v:p,c:s===p?100:85});}});return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}
 
+// 🌟 CORRECTION ICI : La fonction ne traitera que le texte nettoyé envoyé par process()
 function exNUM(t){const r=[],c=t.replace(/[^\d]/g,'');for(let i=0;i<=c.length-10;i++){const b=c.substring(i,i+10);if(b.startsWith('27')||b.startsWith('07'))r.push({v:b,c:95});}return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}
 
 function exLSI(t){const r=[],m=t.match(/\b(SYTHD|BUVPN|VPNLL)\d{6}\b/gi)||[];m.forEach(x=>{const p=x.toUpperCase();r.push({v:p,c:x===p?100:90});});return Array.from(new Set(r.map(JSON.stringify))).map(JSON.parse);}

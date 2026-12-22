@@ -62,7 +62,7 @@ svg{display:block;flex-shrink:0}
   white-space:nowrap;transition:background-color .2s;
 }
 .logo:hover{background:var(--accent-strong)}
-h1{font-size:1.35rem;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+h1{font-size:clamp(1.15rem,1rem + 1vw,1.5rem);font-weight:600;letter-spacing:-.01em;line-height:1.2}
 .site-head p{color:var(--muted);font-size:.875rem;margin-top:.15rem}
 
 /* Zone d'import */
@@ -237,18 +237,66 @@ h1{font-size:1.35rem;font-weight:600;letter-spacing:-.01em;line-height:1.2}
 #toast.error{border-left-color:var(--danger)}
 
 /* Mobile */
+/* Grands écrans */
+@media (min-width:1200px){
+  .app{max-width:960px}
+}
+
+/* Tablettes */
+@media (min-width:641px) and (max-width:900px){
+  body{padding-left:1.5rem;padding-right:1.5rem}
+  .list{max-height:min(320px,45vh)}
+}
+
+/* Téléphones */
 @media (max-width:640px){
-  body{padding-left:.9rem;padding-right:.9rem}
-  .site-head{flex-direction:column;align-items:flex-start}
-  .toolbar{flex-direction:column;align-items:stretch}
+  body{
+    padding:max(1.25rem,env(safe-area-inset-top)) max(.9rem,env(safe-area-inset-right)) max(1.25rem,env(safe-area-inset-bottom)) max(.9rem,env(safe-area-inset-left));
+  }
+  .app{gap:1rem}
+  .site-head{flex-direction:column;align-items:flex-start;gap:.75rem;padding-bottom:1rem}
+  .drop{padding:1.5rem 1rem}
+  .drop-icon{width:44px;height:44px;margin-bottom:.7rem}
+  .toolbar{flex-direction:column;align-items:stretch;padding:.9rem}
   .reliability{width:100%}
   .meter{flex:1;width:auto}
+  .search{min-width:0;width:100%}
   .tabs{gap:1rem;padding:0 .9rem}
-  .panel,.actions{padding:.9rem}
-  .btn-primary{flex-basis:100%}
-  .history{padding:1rem}
-  .history-head{flex-direction:column}
-  #toast{left:.9rem;right:.9rem;bottom:.9rem;max-width:none}
+  .tab{padding:.8rem 0;font-size:.85rem}
+  .panel{padding:.75rem .9rem}
+  .list{max-height:min(300px,50dvh)}
+  .val{font-size:.88rem}
+  .actions{padding:.9rem;display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  .btn{min-height:44px}
+  .btn-primary{grid-column:1 / -1}
+  .btn-icon{width:100%}
+  .history{padding:.9rem}
+  .history-head{flex-direction:column;gap:.6rem}
+  .hist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .footer{font-size:.78rem}
+  #toast{left:.9rem;right:.9rem;bottom:max(.9rem,env(safe-area-inset-bottom));max-width:none}
+}
+
+/* Très petits téléphones */
+@media (max-width:380px){
+  .actions{grid-template-columns:1fr}
+  .hist-grid{grid-template-columns:1fr}
+  .tabs{gap:.75rem}
+  .tab{font-size:.8rem}
+}
+
+/* Téléphones en paysage */
+@media (max-height:500px) and (orientation:landscape){
+  body{padding-top:1rem;padding-bottom:1rem}
+  .drop{padding:1rem}
+  .drop-icon{display:none}
+  .list{max-height:40dvh}
+}
+
+/* Écrans tactiles : zones de toucher plus grandes */
+@media (pointer:coarse){
+  .btn,.tab,.hist-card{min-height:44px}
+  .del{width:40px;height:40px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
@@ -315,7 +363,7 @@ h1{font-size:1.35rem;font-weight:600;letter-spacing:-.01em;line-height:1.2}
       </button>
       <button class="btn" id="btn-csv" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-        Exporter .csv
+        Exporter SIM .csv
       </button>
       <button class="btn btn-ghost" id="btn-format" type="button" aria-pressed="false">Formater</button>
       <button class="btn btn-icon" id="btn-clr" type="button" aria-label="Tout effacer" title="Tout effacer">
@@ -337,7 +385,7 @@ h1{font-size:1.35rem;font-weight:600;letter-spacing:-.01em;line-height:1.2}
 </main>
 
 <footer class="footer">
-  <p>Propulsé par <strong>ADV FMI</strong> · Développé par Georges Eleman</p>
+  <p>Propulsé par <strong>OCR.space</strong> · Développé par Georges Eleman</p>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -647,14 +695,15 @@ $('btn-dl').onclick=()=>{
 };
 
 $('btn-csv').onclick=()=>{
-  const a=document.querySelector('.tab.active').dataset.target;
-  const k=a==='t-num'?'num':a==='t-lsi'?'lsi':'sim';
+  const act=document.querySelector('.tab.active').dataset.target;
+  const k=act==='t-num'?'num':act==='t-lsi'?'lsi':'sim';
+  const titres={sim:'Référence SIM',num:'Numéro',lsi:'LSI / LS'};
   const d=data[k];
   if(!d.length)return msg('Aucune donnée à exporter.','err');
-  let c='Valeur,Fiabilité\n';
-  d.forEach(r=>c+=`${r.v},${r.c}%\n`);
-  download('\ufeff'+c,`ADV_Export_${Date.now()}.csv`,'text/csv;charset=utf-8');
-  msg('Fichier .csv exporté.','ok');
+  let c=titres[k]+'\n';
+  d.forEach(r=>c+=`${r.v}\n`);
+  download('\ufeff'+c,`ADV_Export_${k}_${Date.now()}.csv`,'text/csv;charset=utf-8');
+  msg('Export CSV terminé.','ok');
 };
 
 $('btn-clr').onclick=()=>{

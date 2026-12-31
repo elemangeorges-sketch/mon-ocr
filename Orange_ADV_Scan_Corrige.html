@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#08090b" />
+  <meta name="description" content="Outil interne de lecture OCR et d’extraction des références SIM, numéros et liens LSI/LS." />
+  <title>Orange ADV Scan — Service ADV • Fixe, Mobile &amp; Internet</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Polices Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'monospace'],
+          },
+          colors: {
+            orangeBrand: '#FF7900',
+            orangeHover: '#FF8F29',
+            orangeActive: '#E06800',
+            orangeSoft: '#FF9E44',
+            amberSoft: '#FFB400',
+            voidBlack: '#000000',
+            deepBlack: '#0A0A0A',
+            cardDark: '#141414',
+            borderDark: '#262626',
+            borderHover: '#3A3A3A',
+            textMuted: '#B3B3B3',
+            textSubtle: '#888888',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #000000;
+      background-image: radial-gradient(ellipse 75% 45% at 50% -15%, rgba(255, 121, 0, 0.08), transparent);
+      color: #FFFFFF;
+    }
+    .o-card {
+      background-color: #141414;
+      border: 1px solid #262626;
+      transition: border-color 0.2s ease;
+    }
+    .o-card:hover {
+      border-color: #3A3A3A;
+    }
+    .o-btn-primary {
+      background-color: #FF7900;
+      color: #000000;
+      box-shadow: 0 4px 20px rgba(255, 121, 0, 0.22);
+    }
+    .o-btn-primary:hover:not(:disabled) {
+      background-color: #FF8F29;
+      box-shadow: 0 6px 26px rgba(255, 121, 0, 0.35);
+      transform: translateY(-1px);
+    }
+    .o-btn-primary:active:not(:disabled) {
+      background-color: #E06800;
+      transform: translateY(0);
+    }
+    .o-btn-primary:disabled {
+      background-color: #1F1F1F;
+      color: #666666;
+      box-shadow: none;
+    }
+    /* Scrollbar sombre */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0A0A0A;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262626;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3A3A3A;
+    }
+    @keyframes scanline {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+    .animate-scan {
+      animation: scanline 1.8s linear infinite;
+    }
+
+    /* --- Modernisation ADV Scan 2026 --- */
+    :root { color-scheme: dark; }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: #08090b;
+      background-image: radial-gradient(ellipse 70% 38% at 50% -12%, rgba(255,121,0,.14), transparent 72%), radial-gradient(ellipse 40% 35% at 100% 45%, rgba(255,121,0,.035), transparent 75%);
+      letter-spacing: -.012em;
+    }
+    header { background: rgba(8,9,11,.84) !important; border-color: rgba(255,255,255,.09) !important; }
+    .o-card { background:linear-gradient(145deg,rgba(24,25,28,.98),rgba(16,17,19,.98)); border:1px solid rgba(255,255,255,.085); border-radius:20px; box-shadow:0 12px 34px rgba(0,0,0,.16); transition:border-color .22s ease,transform .22s ease,box-shadow .22s ease; }
+    .o-card:hover { border-color:rgba(255,121,0,.28); box-shadow:0 16px 42px rgba(0,0,0,.23); }
+    #dropZone { border-color:rgba(255,255,255,.16); background:linear-gradient(145deg,rgba(255,255,255,.025),rgba(255,121,0,.025)); min-height:190px; display:flex; flex-direction:column; justify-content:center; align-items:center; }
+    #dropZone:hover,#dropZone.dragover { border-color:#ff7900; background:rgba(255,121,0,.075); }
+    button,input,textarea { font:inherit; }
+    button { transition:transform .16s ease,background-color .16s ease,border-color .16s ease,opacity .16s ease; }
+    button:focus-visible,input:focus-visible,textarea:focus-visible,[role="button"]:focus-visible { outline:2px solid #ff9b42; outline-offset:3px; }
+    .o-btn-primary { border-radius:12px; font-weight:800; letter-spacing:-.02em; }
+    #extractBtn { min-height:52px; }
+    #resultsTableBody tr { border-bottom:1px solid rgba(255,255,255,.055); }
+    #resultsTableBody tr:hover { background:rgba(255,121,0,.045); }
+    #rawTextArea { width:100%; min-height:150px; border-radius:12px; background:#0b0c0e; border:1px solid rgba(255,255,255,.1); padding:14px; line-height:1.65; }
+    [id^="kpi"] { font-variant-numeric:tabular-nums; }
+    ::selection { background:rgba(255,121,0,.35); color:white; }
+    @media(max-width:640px) { main {padding-top:18px!important;padding-bottom:28px!important;} .o-card {border-radius:16px;padding:16px!important;} #dropZone {min-height:160px;padding:22px 14px;} #toast {left:16px;right:16px;bottom:16px;} #toast>div {width:100%;} }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after {scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;} }
+
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-orangeBrand/30 selection:text-white">
+
+  <!-- Notification Toast (Remplace alert()) -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+    <div class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border border-borderDark text-sm font-medium text-white bg-cardDark">
+      <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-orangeBrand"></span>
+      <span id="toastMessage">Action effectuée</span>
+    </div>
+  </div>
+
+  <!-- En-tête officiel Orange ADV Scan -->
+  <header class="sticky top-0 z-30 border-b border-borderDark bg-voidBlack/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div
+        id="homeLogoBtn"
+        role="button"
+        tabindex="0"
+        title="Revenir à l'accueil"
+        class="flex items-center gap-3.5 cursor-pointer group select-none focus:outline-none focus:ring-2 focus:ring-orangeBrand/60 rounded-lg p-1 -ml-1 transition"
+      >
+        <!-- Logo carré géométrique Orange (#FF7900) minimaliste -->
+        <div class="w-11 h-11 rounded-md bg-orangeBrand flex items-end justify-start p-2 shadow-[0_0_20px_rgba(255,121,0,0.25)] group-hover:shadow-[0_0_28px_rgba(255,121,0,0.45)] shrink-0 transition">
+          <span class="text-[11px] font-extrabold tracking-tight text-black leading-none select-none">ADV</span>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-tight group-hover:text-orangeBrand/95 transition">
+            Orange <span class="text-orangeBrand">ADV</span> Scan
+          </h1>
+        </div>
+      </div>
+
+      <!-- Indicateur discret -->
+      <div class="flex items-center gap-2.5 text-xs font-medium text-textMuted bg-cardDark border border-borderDark px-3.5 py-2 rounded-full self-start sm:self-auto">
+        <span class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-orangeBrand opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-orangeBrand"></span>
+        </span>
+        Prêt pour l'extraction
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenu principal -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Colonne Gauche : Import, Options discrètes & Action -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <section class="o-card rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+              <svg class="w-4 h-4 text-orangeBrand" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              Document source
+            </h2>
+            <span class="text-[11px] font-mono text-textSubtle">IMG / PDF</span>
+          </div>
+
+          <!-- Zone Drag & Drop -->
+          <div
+            id="dropZone"
+            class="group relative overflow-hidden border-2 border-dashed border-borderDark hover:border-orangeBrand bg-deepBlack hover:bg-orangeBrand/[0.04] rounded-xl p-7 text-center cursor-pointer transition-all duration-200"
+          >
+            <input
+              id="fileInput"
+              type="file"
+              accept=".png,.jpg,.jpeg,.webp,.bmp,.pdf"
+              class="hidden"
+            />
+            <div class="mx-auto w-14 h-14 rounded-xl bg-cardDark border border-borderDark group-hover:border-orangeBrand/60 text-orangeBrand flex items-center justify-center mb-4 transition-all group-hover:scale-105">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-white">Glissez-déposez votre fichier ici</p>
+            <p class="text-xs text-textSubtle mt-1.5">ou cliquez pour parcourir (PNG, JPG, JPEG, WEBP, BMP, PDF)</p>
+          </div>
+
+          <!-- Aperçu du fichier sélectionné -->
+          <div id="previewContainer" class="hidden mt-4 p-3.5 rounded-xl bg-deepBlack border border-borderDark">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="min-w-0">
+                <p id="fileName" class="text-sm font-semibold text-white truncate"></p>
+                <p id="fileSize" class="text-xs font-mono text-textSubtle"></p>
+              </div>
+              <button
+                type="button"
+                id="clearFileBtn"
+                class="text-xs font-semibold text-textMuted hover:text-white bg-cardDark hover:bg-[#262626] border border-borderDark px-3 py-1.5 rounded-lg transition shrink-0"
+              >
+                Retirer
+              </button>
+            </div>
+
+            <!-- Contrôles de rognage interactif (images uniquement) -->
+            <div id="cropControls" class="hidden mb-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="toggleCropBtn"
+                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-cardDark hover:bg-[#262626] text-orangeBrand border border-orangeBrand/40 transition flex items-center gap-1.5"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 2v13a2 2 0 002 2h13M2 7h13a2 2 0 012 2v13" />
+                </svg>
+                <span id="toggleCropText">Rogner une zone</span>
+              </button>
+              <button
+                type="button"
+                id="applyCropBtn"
+                disabled
+                class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-orangeBrand hover:bg-orangeHover text-black disabled:opacity-35 disabled:cursor-not-allowed transition"
+              >
+                Appliquer le rognage
+              </button>
+              <button
+                type="button"
+                id="resetCropBtn"
+                class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-cardDark hover:bg-[#262626] text-textMuted hover:text-white border border-borderDark transition"
+              >
+                Réinitialiser l'image
+              </button>
+              <span id="cropDimsBadge" class="hidden ml-auto text-[11px] font-mono text-amberSoft bg-amberSoft/10 border border-amberSoft/30 px-2 py-0.5 rounded"></span>
+            </div>
+
+            <div id="cropStage" class="relative overflow-hidden rounded-lg border border-borderDark bg-voidBlack select-none touch-none">
+              <img id="imagePreview" alt="Aperçu du document" class="hidden w-full max-h-80 object-contain mx-auto pointer-events-none" />
+              <!-- Zone de sélection interactive pour le rognage -->
+              <div id="cropInteractionLayer" class="hidden absolute inset-0 cursor-crosshair">
+                <div id="cropSelectionBox" class="hidden absolute border-2 border-orangeBrand shadow-[0_0_0_9999px_rgba(0,0,0,0.68)] pointer-events-none">
+                  <span id="cropSelectionLabel" class="absolute -top-6 left-0 text-[10px] font-mono font-bold bg-orangeBrand text-black px-1.5 py-0.5 rounded whitespace-nowrap"></span>
+                </div>
+              </div>
+              <div id="scanOverlay" class="hidden absolute inset-0 bg-gradient-to-b from-transparent via-orangeBrand/30 to-transparent h-1/2 animate-scan pointer-events-none"></div>
+            </div>
+
+            <div id="pdfBadge" class="hidden flex-col gap-2 p-3.5 rounded-lg bg-cardDark border border-borderDark text-sm text-textMuted">
+              <div class="flex items-center gap-3">
+                <span class="px-2.5 py-1 rounded bg-orangeBrand/15 text-orangeBrand border border-orangeBrand/30 font-mono font-bold text-xs">PDF</span>
+                <span class="text-xs">Fiche PDF prête pour l'analyse OCR multi-pages.</span>
+              </div>
+              <span class="text-[11px] text-textSubtle italic">Note : le rognage visuel s'applique uniquement aux images.</span>
+            </div>
+          </div>
+
+          <!-- Options épurées intégrées (Clé API & Langue totalement masquées) -->
+          <div class="mt-4 space-y-2.5">
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-deepBlack border border-borderDark hover:border-borderHover cursor-pointer transition">
+              <div>
+                <span class="text-xs font-semibold text-white block">Prétraitement contraste &amp; netteté</span>
+                <span class="text-[11px] text-textSubtle">Améliore la lecture des images via Canvas</span>
+              </div>
+              <input id="usePreprocessing" type="checkbox" checked class="w-4 h-4 rounded accent-[#FF7900] cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-deepBlack border border-borderDark hover:border-borderHover cursor-pointer transition">
+              <div>
+                <span class="text-xs font-semibold text-white block">Mode tableau (structure lignes/colonnes)</span>
+                <span class="text-[11px] text-textSubtle">Optimise l'extraction des bordereaux et grilles</span>
+              </div>
+              <input id="isTableCheckbox" type="checkbox" checked class="w-4 h-4 rounded accent-[#FF7900] cursor-pointer" />
+            </label>
+          </div>
+
+          <!-- Bouton principal Orange #FF7900 -->
+          <button
+            type="button"
+            id="extractBtn"
+            disabled
+            class="o-btn-primary mt-5 w-full py-3.5 px-5 rounded-xl font-bold text-sm cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2.5 transition-all duration-200"
+          >
+            <svg id="btnSpinner" class="hidden animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <svg id="btnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span id="btnText">Lancer l'extraction OCR</span>
+          </button>
+
+          <!-- Boîte d'erreur -->
+          <div id="errorBox" class="hidden mt-4 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+            <strong class="font-semibold text-rose-400 block mb-0.5">Erreur de traitement</strong>
+            <span id="errorMessage"></span>
+          </div>
+        </section>
+
+        <!-- Règles d'extraction reconnues -->
+        <section class="o-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-textMuted">Formats détectés automatiquement</h3>
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-deepBlack border border-borderDark">
+              <span class="px-2 py-0.5 rounded bg-orangeBrand/15 text-orangeBrand border border-orangeBrand/30 font-bold text-[11px]">SIM</span>
+              <span class="font-mono text-textMuted text-right">SIM + 89 + 17 chiffres + F</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-deepBlack border border-borderDark">
+              <span class="px-2 py-0.5 rounded bg-[#262626] text-white border border-[#3A3A3A] font-bold text-[11px]">NUMÉRO</span>
+              <span class="font-mono text-textMuted text-right">10 chiffres (07 / 27)</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-deepBlack border border-borderDark">
+              <span class="px-2 py-0.5 rounded bg-amberSoft/15 text-amberSoft border border-amberSoft/30 font-bold text-[11px]">LSI / LS</span>
+              <span class="font-mono text-textMuted text-right">SYTHD / BUVPN / VPNLL + 6</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Colonne Droite : KPI, Tableau, Export & Texte brut -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- 3 Cartes KPI -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="o-card rounded-2xl p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-textMuted">SIM détectées</span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-orangeBrand"></span>
+            </div>
+            <p id="kpiSim" class="text-4xl font-extrabold font-mono text-white mt-2">0</p>
+            <p class="text-[11px] text-textSubtle mt-1">Valeurs uniques</p>
+          </div>
+
+          <div class="o-card rounded-2xl p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-textMuted">Numéros détectés</span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-white"></span>
+            </div>
+            <p id="kpiNum" class="text-4xl font-extrabold font-mono text-white mt-2">0</p>
+            <p class="text-[11px] text-textSubtle mt-1">Préfixes 07 / 27</p>
+          </div>
+
+          <div class="o-card rounded-2xl p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-textMuted">LSI / LS détectés</span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-amberSoft"></span>
+            </div>
+            <p id="kpiLsi" class="text-4xl font-extrabold font-mono text-white mt-2">0</p>
+            <p class="text-[11px] text-textSubtle mt-1">Liens entreprise</p>
+          </div>
+        </section>
+
+        <!-- Carte Résultats -->
+        <section class="o-card rounded-2xl overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-borderDark flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-white">Résultats de l'extraction</h2>
+              <p class="text-xs text-textSubtle mt-0.5">Cliquez sur une valeur pour la copier dans le presse-papiers.</p>
+            </div>
+
+            <!-- Boutons d'action globale -->
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                id="copyAllBtn"
+                disabled
+                class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-deepBlack hover:bg-[#1F1F1F] text-white border border-borderDark disabled:opacity-35 disabled:cursor-not-allowed transition"
+              >
+                Copier tout
+              </button>
+              <button
+                type="button"
+                id="exportCsvBtn"
+                disabled
+                class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-orangeBrand/15 hover:bg-orangeBrand/25 text-orangeBrand border border-orangeBrand/30 disabled:opacity-35 disabled:cursor-not-allowed transition"
+              >
+                Exporter CSV
+              </button>
+              <button
+                type="button"
+                id="exportTxtBtn"
+                disabled
+                class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-deepBlack hover:bg-[#1F1F1F] text-amberSoft border border-amberSoft/30 disabled:opacity-35 disabled:cursor-not-allowed transition"
+              >
+                Exporter TXT
+              </button>
+            </div>
+          </div>
+
+          <!-- Copie rapide par colonne -->
+          <div class="px-5 sm:px-6 py-3 bg-deepBlack border-b border-borderDark flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-medium text-textSubtle mr-1">Copier la colonne :</span>
+            <button type="button" data-copy-col="SIM" disabled class="copy-col-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-cardDark border border-borderDark hover:border-orangeBrand text-orangeBrand disabled:opacity-35 disabled:cursor-not-allowed transition">
+              SIM
+            </button>
+            <button type="button" data-copy-col="NUMERO" disabled class="copy-col-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-cardDark border border-borderDark hover:border-white text-white disabled:opacity-35 disabled:cursor-not-allowed transition">
+              NUMÉRO
+            </button>
+            <button type="button" data-copy-col="LSI_LS" disabled class="copy-col-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-cardDark border border-borderDark hover:border-amberSoft text-amberSoft disabled:opacity-35 disabled:cursor-not-allowed transition">
+              LSI / LS
+            </button>
+          </div>
+
+          <!-- Recherche, validation et outils de gestion -->
+          <div class="px-5 sm:px-6 py-4 border-b border-borderDark grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3 items-center">
+            <label class="relative block">
+              <span class="sr-only">Rechercher dans les résultats</span>
+              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-textSubtle" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+              <input id="resultSearch" type="search" placeholder="Rechercher une SIM, un numéro ou un lien…" class="w-full rounded-xl bg-deepBlack border border-borderDark pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-textSubtle focus:border-orangeBrand outline-none" />
+            </label>
+            <select id="resultTypeFilter" class="rounded-xl bg-deepBlack border border-borderDark px-3 py-2.5 text-xs text-white"><option value="ALL">Toutes les catégories</option><option value="SIM">SIM</option><option value="NUMERO">Numéros</option><option value="LSI_LS">LSI / LS</option></select>
+            <button id="exportExcelBtn" type="button" disabled class="rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 px-3.5 py-2.5 text-xs font-bold disabled:opacity-35">Exporter Excel (.xlsx)</button>
+          </div>
+          <div id="qualityPanel" class="px-5 sm:px-6 py-3 bg-[#101113] border-b border-borderDark flex flex-wrap gap-x-5 gap-y-2 text-xs text-textMuted">
+            <span>Validation : <b id="validCount" class="text-emerald-300">0 valide</b></span>
+            <span>Anomalies : <b id="invalidCount" class="text-rose-300">0</b></span>
+            <span>Doublons supprimés : <b id="duplicateCount" class="text-amber-300">0</b></span>
+            <span id="searchCount" class="ml-auto text-textSubtle">0 résultat</span>
+          </div>
+
+          <!-- Tableau structuré -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-deepBlack/70 border-b border-borderDark text-[11px] font-bold uppercase tracking-wider text-textSubtle">
+                  <th class="py-3.5 px-4 sm:px-6 w-12">#</th>
+                  <th class="py-3.5 px-4 sm:px-6 text-orangeBrand">SIM</th>
+                  <th class="py-3.5 px-4 sm:px-6 text-white">NUMÉRO</th>
+                  <th class="py-3.5 px-4 sm:px-6 text-amberSoft">LSI / LS</th>
+                </tr>
+              </thead>
+              <tbody id="resultsTableBody" class="divide-y divide-borderDark text-sm">
+                <tr>
+                  <td colspan="4" class="py-14 px-6 text-center text-textSubtle text-xs sm:text-sm">
+                    Aucune donnée extraite. Importez une image ou un PDF puis cliquez sur <span class="text-orangeBrand font-semibold">Lancer l'extraction OCR</span>.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Historique local des traitements -->
+        <section class="o-card rounded-2xl overflow-hidden">
+          <div class="p-5 flex flex-wrap items-center justify-between gap-3 border-b border-borderDark">
+            <div><h2 class="text-sm font-bold text-white">Historique des traitements</h2><p class="text-xs text-textSubtle mt-1">Historique conservé sur cet appareil uniquement.</p></div>
+            <div class="flex gap-2"><button id="refreshHistoryBtn" class="px-3 py-2 rounded-lg bg-deepBlack border border-borderDark text-xs">Actualiser</button><button id="clearHistoryBtn" class="px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">Effacer</button></div>
+          </div>
+          <div id="historyList" class="divide-y divide-borderDark"><p class="p-5 text-xs text-textSubtle">Aucun traitement enregistré.</p></div>
+        </section>
+
+        <!-- Accordéon : Texte brut OCR -->
+        <section class="o-card rounded-2xl overflow-hidden">
+          <details id="rawTextDetails" class="group">
+            <summary class="flex items-center justify-between p-5 cursor-pointer select-none hover:bg-[#1A1A1A] transition">
+              <span class="text-sm font-semibold text-white flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-orangeBrand" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Texte brut extrait par OCR
+              </span>
+              <svg class="w-5 h-5 text-textSubtle group-open:rotate-180 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-5 pb-5 border-t border-borderDark pt-4">
+              <textarea
+                id="rawTextArea"
+                readonly
+                rows="8"
+                placeholder="Le texte brut reconnu s'affichera ici après l'analyse..."
+                class="w-full p-4 text-xs font-mono bg-deepBlack border border-borderDark rounded-xl text-textMuted focus:outline-none focus:border-orangeBrand/60"
+              ></textarea>
+            </div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer discret -->
+  <footer class="border-t border-borderDark bg-voidBlack mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-textSubtle">
+      <span>Outil interne &bull; Service ADV Fixe, Mobile &amp; Internet</span>
+      <span class="font-mono text-[11px] text-[#555555]">Orange ADV Scan</span>
+    </div>
+  </footer>
+
+  <!-- Canvas caché pour le prétraitement d'image -->
+  <canvas id="preprocessCanvas" class="hidden"></canvas>
+
+  <script>
+    // Configuration OCR : utiliser une clé personnelle côté serveur en production. La clé de démonstration ci-dessous est publique et limitée.
+    const OCR_CONFIG = {
+      endpoint: "/api/ocr",
+      language: "fre",
+      OCREngine: "2",
+      detectOrientation: "true",
+      scale: "true"
+    };
+
+    // État global
+    let selectedFile = null;
+    let activeImageFile = null; // Image d'origine ou image rognée prête à l'envoi
+    let originalImageUrl = null;
+    let isCropMode = false;
+    let isDraggingCrop = false;
+    let cropStart = { x: 0, y: 0 };
+    let currentCropRect = null; // Coordonnées relatives au calque d'interaction
+    let extractedData = { SIM: [], NUMERO: [], LSI_LS: [] };
+    let extractionMeta = { duplicates: 0, invalid: 0, valid: 0 };
+    let lastRawText = "";
+    let lastSourceName = "";
+
+    // Références DOM
+    const usePreprocessingCheckbox = document.getElementById("usePreprocessing");
+    const isTableCheckbox = document.getElementById("isTableCheckbox");
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const previewContainer = document.getElementById("previewContainer");
+    const fileNameEl = document.getElementById("fileName");
+    const fileSizeEl = document.getElementById("fileSize");
+    const imagePreview = document.getElementById("imagePreview");
+    const scanOverlay = document.getElementById("scanOverlay");
+    const pdfBadge = document.getElementById("pdfBadge");
+    const clearFileBtn = document.getElementById("clearFileBtn");
+
+    // Références DOM du rognage
+    const cropControls = document.getElementById("cropControls");
+    const toggleCropBtn = document.getElementById("toggleCropBtn");
+    const toggleCropText = document.getElementById("toggleCropText");
+    const applyCropBtn = document.getElementById("applyCropBtn");
+    const resetCropBtn = document.getElementById("resetCropBtn");
+    const cropDimsBadge = document.getElementById("cropDimsBadge");
+    const cropInteractionLayer = document.getElementById("cropInteractionLayer");
+    const cropSelectionBox = document.getElementById("cropSelectionBox");
+    const cropSelectionLabel = document.getElementById("cropSelectionLabel");
+
+    const extractBtn = document.getElementById("extractBtn");
+    const btnSpinner = document.getElementById("btnSpinner");
+    const btnIcon = document.getElementById("btnIcon");
+    const btnText = document.getElementById("btnText");
+    const errorBox = document.getElementById("errorBox");
+    const errorMessage = document.getElementById("errorMessage");
+
+    const kpiSim = document.getElementById("kpiSim");
+    const kpiNum = document.getElementById("kpiNum");
+    const kpiLsi = document.getElementById("kpiLsi");
+    const resultsTableBody = document.getElementById("resultsTableBody");
+    const rawTextArea = document.getElementById("rawTextArea");
+
+    const homeLogoBtn = document.getElementById("homeLogoBtn");
+    const copyAllBtn = document.getElementById("copyAllBtn");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const exportTxtBtn = document.getElementById("exportTxtBtn");
+    const exportExcelBtn = document.getElementById("exportExcelBtn");
+    const copyColBtns = document.querySelectorAll(".copy-col-btn");
+    const toast = document.getElementById("toast");
+    const toastDot = document.getElementById("toastDot");
+    const toastMessage = document.getElementById("toastMessage");
+
+    // Notification Toast non bloquante
+    let toastTimer = null;
+    function showToast(message, type = "orange") {
+      toastMessage.textContent = message;
+      toastDot.className = "w-2.5 h-2.5 rounded-full " + (
+        type === "error" ? "bg-rose-500" : "bg-orangeBrand"
+      );
+
+      toast.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-4", "opacity-0");
+      });
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("translate-y-4", "opacity-0");
+        setTimeout(() => toast.classList.add("hidden"), 300);
+      }, 2400);
+    }
+
+    // Copie compatible iFrame (document.execCommand)
+    function copyTextToClipboard(text, successMsg) {
+      if (!text) return;
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg || "Copié !", "orange");
+      } catch (err) {
+        showToast("Impossible de copier dans le presse-papiers.", "error");
+      }
+      document.body.removeChild(temp);
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + " o";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " Ko";
+      return (bytes / (1024 * 1024)).toFixed(2) + " Mo";
+    }
+
+    function handleFileSelected(file) {
+      if (!file) return;
+      const allowedExt = [".png", ".jpg", ".jpeg", ".webp", ".bmp", ".pdf"];
+      const lowerName = file.name.toLowerCase();
+      if (!allowedExt.some(ext => lowerName.endsWith(ext))) {
+        showError("Format non pris en charge. Veuillez importer une image (PNG, JPG, JPEG, WEBP, BMP) ou un PDF.");
+        return;
+      }
+
+      clearError();
+      selectedFile = file;
+      activeImageFile = file;
+      fileNameEl.textContent = file.name;
+      fileSizeEl.textContent = formatFileSize(file.size);
+      previewContainer.classList.remove("hidden");
+      extractBtn.disabled = false;
+      exitCropMode();
+      resetCropBtn.classList.add("hidden");
+      cropDimsBadge.classList.add("hidden");
+
+      if (lowerName.endsWith(".pdf")) {
+        imagePreview.classList.add("hidden");
+        cropControls.classList.add("hidden");
+        pdfBadge.classList.remove("hidden");
+        pdfBadge.classList.add("flex");
+      } else {
+        pdfBadge.classList.add("hidden");
+        pdfBadge.classList.remove("flex");
+        cropControls.classList.remove("hidden");
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          originalImageUrl = e.target.result;
+          imagePreview.src = originalImageUrl;
+          imagePreview.classList.remove("hidden");
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function clearSelectedFile() {
+      selectedFile = null;
+      activeImageFile = null;
+      originalImageUrl = null;
+      fileInput.value = "";
+      previewContainer.classList.add("hidden");
+      imagePreview.src = "";
+      cropControls.classList.add("hidden");
+      exitCropMode();
+      resetCropBtn.classList.add("hidden");
+      cropDimsBadge.classList.add("hidden");
+      scanOverlay.classList.add("hidden");
+      extractBtn.disabled = true;
+      clearError();
+    }
+
+    // Réinitialisation complète pour revenir à la page d'accueil
+    function resetToHome() {
+      clearSelectedFile();
+      extractedData = { SIM: [], NUMERO: [], LSI_LS: [] };
+      kpiSim.textContent = "0";
+      kpiNum.textContent = "0";
+      kpiLsi.textContent = "0";
+      rawTextArea.value = "";
+      copyAllBtn.disabled = true;
+      exportCsvBtn.disabled = true;
+      exportTxtBtn.disabled = true;
+      exportExcelBtn.disabled = true;
+      copyColBtns.forEach(btn => {
+        btn.disabled = true;
+      });
+      const rawTextDetails = document.getElementById("rawTextDetails");
+      if (rawTextDetails) rawTextDetails.open = false;
+      resultsTableBody.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-14 px-6 text-center text-textSubtle text-xs sm:text-sm">
+            Aucune donnée extraite. Importez une image ou un PDF puis cliquez sur <span class="text-orangeBrand font-semibold">Lancer l'extraction OCR</span>.
+          </td>
+        </tr>
+      `;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast("Retour à l'accueil", "orange");
+    }
+
+    homeLogoBtn.addEventListener("click", resetToHome);
+    homeLogoBtn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        resetToHome();
+      }
+    });
+
+    // --- Logique de rognage interactif (souris & tactile) ---
+    function getPointerPos(e, element) {
+      const rect = element.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: Math.max(0, Math.min(rect.width, clientX - rect.left)),
+        y: Math.max(0, Math.min(rect.height, clientY - rect.top))
+      };
+    }
+
+    function resetSelectionBox() {
+      currentCropRect = null;
+      cropSelectionBox.classList.add("hidden");
+      applyCropBtn.disabled = true;
+    }
+
+    function exitCropMode() {
+      isCropMode = false;
+      isDraggingCrop = false;
+      cropInteractionLayer.classList.add("hidden");
+      applyCropBtn.classList.add("hidden");
+      toggleCropText.textContent = "Rogner une zone";
+      toggleCropBtn.classList.remove("bg-orangeBrand", "text-black");
+      toggleCropBtn.classList.add("bg-cardDark", "text-orangeBrand");
+      resetSelectionBox();
+    }
+
+    toggleCropBtn.addEventListener("click", () => {
+      if (!selectedFile || selectedFile.name.toLowerCase().endsWith(".pdf")) return;
+      if (isCropMode) {
+        exitCropMode();
+      } else {
+        isCropMode = true;
+        cropInteractionLayer.classList.remove("hidden");
+        applyCropBtn.classList.remove("hidden");
+        toggleCropText.textContent = "Annuler";
+        toggleCropBtn.classList.remove("bg-cardDark", "text-orangeBrand");
+        toggleCropBtn.classList.add("bg-orangeBrand", "text-black");
+        resetSelectionBox();
+      }
+    });
+
+    function onCropStart(e) {
+      if (!isCropMode) return;
+      e.preventDefault();
+      isDraggingCrop = true;
+      cropStart = getPointerPos(e, cropInteractionLayer);
+      currentCropRect = { x: cropStart.x, y: cropStart.y, w: 0, h: 0 };
+      cropSelectionBox.style.left = `${cropStart.x}px`;
+      cropSelectionBox.style.top = `${cropStart.y}px`;
+      cropSelectionBox.style.width = "0px";
+      cropSelectionBox.style.height = "0px";
+      cropSelectionBox.classList.remove("hidden");
+      applyCropBtn.disabled = true;
+    }
+
+    function onCropMove(e) {
+      if (!isCropMode || !isDraggingCrop) return;
+      e.preventDefault();
+      const pos = getPointerPos(e, cropInteractionLayer);
+      const x = Math.min(cropStart.x, pos.x);
+      const y = Math.min(cropStart.y, pos.y);
+      const w = Math.abs(pos.x - cropStart.x);
+      const h = Math.abs(pos.y - cropStart.y);
+
+      currentCropRect = { x, y, w, h };
+      cropSelectionBox.style.left = `${x}px`;
+      cropSelectionBox.style.top = `${y}px`;
+      cropSelectionBox.style.width = `${w}px`;
+      cropSelectionBox.style.height = `${h}px`;
+
+      // Calcul des dimensions réelles sur l'image source
+      const imgRect = imagePreview.getBoundingClientRect();
+      const scaleX = imagePreview.naturalWidth / imgRect.width;
+      const scaleY = imagePreview.naturalHeight / imgRect.height;
+      const realW = Math.round(w * scaleX);
+      const realH = Math.round(h * scaleY);
+      cropSelectionLabel.textContent = `${realW} × ${realH} px`;
+
+      applyCropBtn.disabled = w < 12 || h < 12;
+    }
+
+    function onCropEnd() {
+      if (!isDraggingCrop) return;
+      isDraggingCrop = false;
+      if (!currentCropRect || currentCropRect.w < 12 || currentCropRect.h < 12) {
+        resetSelectionBox();
+      }
+    }
+
+    cropInteractionLayer.addEventListener("mousedown", onCropStart);
+    window.addEventListener("mousemove", onCropMove);
+    window.addEventListener("mouseup", onCropEnd);
+
+    cropInteractionLayer.addEventListener("touchstart", onCropStart, { passive: false });
+    window.addEventListener("touchmove", onCropMove, { passive: false });
+    window.addEventListener("touchend", onCropEnd);
+
+    // Application du rognage via Canvas HTML5
+    applyCropBtn.addEventListener("click", () => {
+      if (!currentCropRect || !imagePreview.naturalWidth) return;
+
+      const stageRect = cropInteractionLayer.getBoundingClientRect();
+      const imgRect = imagePreview.getBoundingClientRect();
+
+      // Décalage éventuel dû au centrage object-contain
+      const offsetX = imgRect.left - stageRect.left;
+      const offsetY = imgRect.top - stageRect.top;
+
+      const relX = Math.max(0, currentCropRect.x - offsetX);
+      const relY = Math.max(0, currentCropRect.y - offsetY);
+      const relW = Math.min(imgRect.width - relX, currentCropRect.w);
+      const relH = Math.min(imgRect.height - relY, currentCropRect.h);
+
+      if (relW < 10 || relH < 10) {
+        showToast("Zone trop petite ou hors de l'image.", "error");
+        return;
+      }
+
+      const scaleX = imagePreview.naturalWidth / imgRect.width;
+      const scaleY = imagePreview.naturalHeight / imgRect.height;
+
+      const srcX = Math.round(relX * scaleX);
+      const srcY = Math.round(relY * scaleY);
+      const srcW = Math.round(relW * scaleX);
+      const srcH = Math.round(relH * scaleY);
+
+      const canvas = document.getElementById("preprocessCanvas");
+      canvas.width = srcW;
+      canvas.height = srcH;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(imagePreview, srcX, srcY, srcW, srcH, 0, 0, srcW, srcH);
+
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          showToast("Échec du rognage de l'image.", "error");
+          return;
+        }
+        const croppedName = selectedFile.name.replace(/\.[^/.]+$/, "") + "_crop.jpg";
+        activeImageFile = new File([blob], croppedName, { type: "image/jpeg" });
+
+        const croppedUrl = URL.createObjectURL(blob);
+        imagePreview.src = croppedUrl;
+        cropDimsBadge.textContent = `${srcW}×${srcH} px`;
+        cropDimsBadge.classList.remove("hidden");
+        resetCropBtn.classList.remove("hidden");
+        exitCropMode();
+        showToast("Zone rognée appliquée pour l'OCR !");
+      }, "image/jpeg", 0.94);
+    });
+
+    // Réinitialiser vers l'image complète d'origine
+    resetCropBtn.addEventListener("click", () => {
+      if (!originalImageUrl || !selectedFile) return;
+      activeImageFile = selectedFile;
+      imagePreview.src = originalImageUrl;
+      resetCropBtn.classList.add("hidden");
+      cropDimsBadge.classList.add("hidden");
+      exitCropMode();
+      showToast("Image originale restaurée.");
+    });
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFileSelected(e.target.files[0]));
+    clearFileBtn.addEventListener("click", clearSelectedFile);
+
+    ["dragenter", "dragover"].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("border-orangeBrand", "bg-orangeBrand/5");
+      });
+    });
+
+    ["dragleave", "drop"].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-orangeBrand", "bg-orangeBrand/5");
+      });
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handleFileSelected(e.dataTransfer.files[0]);
+      }
+    });
+
+    function showError(msg) {
+      errorMessage.textContent = msg;
+      errorBox.classList.remove("hidden");
+    }
+
+    function clearError() {
+      errorBox.classList.add("hidden");
+      errorMessage.textContent = "";
+    }
+
+    function setLoading(isLoading) {
+      extractBtn.disabled = isLoading || !selectedFile;
+      btnSpinner.classList.toggle("hidden", !isLoading);
+      btnIcon.classList.toggle("hidden", isLoading);
+      btnText.textContent = isLoading ? "Analyse OCR en cours..." : "Lancer l'extraction OCR";
+      const isImage = selectedFile && !selectedFile.name.toLowerCase().endsWith(".pdf");
+      scanOverlay.classList.toggle("hidden", !(isLoading && isImage));
+    }
+
+    // Prétraitement image via Canvas HTML5 (niveaux de gris + contraste accru)
+    function preprocessImageToBlob(file, contrastFactor = 1.9) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Erreur lors de la lecture de l'image."));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Impossible de charger l'image."));
+          img.onload = () => {
+            const canvas = document.getElementById("preprocessCanvas");
+            const ctx = canvas.getContext("2d");
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+
+            for (let i = 0; i < data.length; i += 4) {
+              let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+              gray = (gray - 128) * contrastFactor + 128;
+              gray = Math.max(0, Math.min(255, gray));
+              data[i] = gray;
+              data[i + 1] = gray;
+              data[i + 2] = gray;
+            }
+
+            ctx.putImageData(imageData, 0, 0);
+            canvas.toBlob(
+              (blob) => blob ? resolve(blob) : reject(new Error("Échec de conversion de l'image.")),
+              "image/jpeg",
+              0.92
+            );
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function uniqueOrdered(arr) {
+      return [...new Set(arr)];
+    }
+
+    // Règles d'extraction Regex exactes et dédoublonnées
+    function extractTelecomData(text) {
+      const upperText = (text || "").toUpperCase();
+      const cleanDigits = (str) => str.replace(/\s+/g, "");
+      const sims = [], numeros = [], lsiLs = [];
+      let match;
+      const simRegex = /\bSIM\s*(89(?:\s*\d){17})\s*F\b/g;
+      while ((match = simRegex.exec(upperText)) !== null) sims.push(`SIM${cleanDigits(match[1])}F`);
+      if (!sims.length) {
+        const fallback = /\b(89(?:\s*\d){17})\s*F\b/g;
+        while ((match = fallback.exec(upperText)) !== null) sims.push(`SIM${cleanDigits(match[1])}F`);
+      }
+      const numRegex = /(?<![A-Z0-9])\b((?:07|27)(?:\s*\d){8})\b(?![A-Z0-9])/g;
+      while ((match = numRegex.exec(upperText)) !== null) { const v = cleanDigits(match[1]); if (v.length === 10) numeros.push(v); }
+      const lsiRegex = /\b(SYTHD|BUVPN|VPNLL)\s*((?:\s*\d){6})\b/g;
+      while ((match = lsiRegex.exec(upperText)) !== null) { const v = cleanDigits(match[2]); if (v.length === 6) lsiLs.push(`${match[1]}${v}`); }
+      const raw = { SIM: sims, NUMERO: numeros, LSI_LS: lsiLs };
+      const unique = { SIM: uniqueOrdered(sims), NUMERO: uniqueOrdered(numeros), LSI_LS: uniqueOrdered(lsiLs) };
+      const totalRaw = sims.length + numeros.length + lsiLs.length;
+      const totalUnique = unique.SIM.length + unique.NUMERO.length + unique.LSI_LS.length;
+      extractionMeta = { duplicates: totalRaw - totalUnique, invalid: 0, valid: totalUnique };
+      return unique;
+    }
+
+    // Génération d'une cellule badge cliquable pour copie individuelle
+    function createCopyCell(value, badgeClasses) {
+      if (!value) {
+        return `<td class="py-3.5 px-4 sm:px-6 font-mono text-xs text-[#555555]">—</td>`;
+      }
+      return `
+        <td class="py-3 px-4 sm:px-6">
+          <button
+            type="button"
+            data-copy-val="${value}"
+            title="Cliquer pour copier"
+            class="copy-item-btn group inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border font-mono text-xs sm:text-[13px] font-semibold ${badgeClasses} transition"
+          >
+            <span class="val-text">${value}</span>
+            <svg class="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </button>
+        </td>
+      `;
+    }
+
+    // Mise à jour des KPI et du tableau
+    function renderResults(data, rawText) {
+      extractedData = data;
+      lastRawText = rawText || lastRawText;
+      const allValues = [["SIM", ...data.SIM], ["NUMERO", ...data.NUMERO], ["LSI_LS", ...data.LSI_LS]].flatMap(r => r.slice(1).map(v => [r[0], v]));
+      extractionMeta.invalid = allValues.filter(([t,v]) => !validateValue(t,v)).length;
+      extractionMeta.valid = allValues.length - extractionMeta.invalid;
+      document.getElementById("validCount").textContent = `${extractionMeta.valid} valide(s)`;
+      document.getElementById("invalidCount").textContent = extractionMeta.invalid;
+      document.getElementById("duplicateCount").textContent = extractionMeta.duplicates;
+      kpiSim.textContent = data.SIM.length;
+      kpiNum.textContent = data.NUMERO.length;
+      kpiLsi.textContent = data.LSI_LS.length;
+      rawTextArea.value = rawText;
+
+      const query = (document.getElementById("resultSearch")?.value || "").trim().toUpperCase();
+      const type = document.getElementById("resultTypeFilter")?.value || "ALL";
+      const filtered = { SIM: type === "ALL" || type === "SIM" ? data.SIM.filter(v => v.toUpperCase().includes(query)) : [], NUMERO: type === "ALL" || type === "NUMERO" ? data.NUMERO.filter(v => v.includes(query)) : [], LSI_LS: type === "ALL" || type === "LSI_LS" ? data.LSI_LS.filter(v => v.toUpperCase().includes(query)) : [] };
+      const maxLen = Math.max(filtered.SIM.length, filtered.NUMERO.length, filtered.LSI_LS.length);
+      const hasData = maxLen > 0;
+      document.getElementById("searchCount").textContent = `${filtered.SIM.length + filtered.NUMERO.length + filtered.LSI_LS.length} résultat(s)`;
+
+      copyAllBtn.disabled = !hasData;
+      exportCsvBtn.disabled = !hasData;
+      exportTxtBtn.disabled = !hasData;
+      exportExcelBtn.disabled = !hasData;
+      copyColBtns.forEach(btn => {
+        const col = btn.dataset.copyCol;
+        btn.disabled = data[col].length === 0;
+      });
+
+      if (!hasData) {
+        resultsTableBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-12 px-6 text-center text-textMuted text-xs sm:text-sm">
+              Aucun élément <span class="text-orangeBrand font-semibold">SIM</span>, <span class="text-white font-semibold">NUMÉRO</span> ou <span class="text-amberSoft font-semibold">LSI / LS</span> détecté.
+              Ouvrez le texte brut OCR ci-dessous pour vérifier la lecture.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      let rowsHtml = "";
+      for (let i = 0; i < maxLen; i++) {
+        rowsHtml += `
+          <tr class="hover:bg-[#1A1A1A] transition">
+            <td class="py-3 px-4 sm:px-6 text-xs font-mono text-textSubtle">${String(i + 1).padStart(2, "0")}</td>
+            ${createCopyCell(filtered.SIM[i] || "", "bg-orangeBrand/10 hover:bg-orangeBrand/20 border-orangeBrand/30 text-orangeBrand")}
+            ${createCopyCell(filtered.NUMERO[i] || "", "bg-[#262626] hover:bg-[#333333] border-[#3A3A3A] text-white")}
+            ${createCopyCell(filtered.LSI_LS[i] || "", "bg-amberSoft/10 hover:bg-amberSoft/20 border-amberSoft/30 text-amberSoft")}
+          </tr>
+        `;
+      }
+      resultsTableBody.innerHTML = rowsHtml;
+
+      // Écouteurs de copie individuelle
+      resultsTableBody.querySelectorAll(".copy-item-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.copyVal;
+          const span = btn.querySelector(".val-text");
+          copyTextToClipboard(val, `Copié : ${val}`);
+          const original = span.textContent;
+          span.textContent = "Copié !";
+          setTimeout(() => {
+            span.textContent = original;
+          }, 1200);
+        });
+      });
+    }
+
+    // Exécution OCR via OCR.space API
+    extractBtn.addEventListener("click", async () => {
+      clearError();
+      if (!selectedFile) {
+        showError("Veuillez d'abord sélectionner un fichier image ou PDF.");
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const isImage = !selectedFile.name.toLowerCase().endsWith(".pdf");
+        let fileToSend = isImage ? (activeImageFile || selectedFile) : selectedFile;
+        let sendName = fileToSend.name;
+
+        if (isImage && usePreprocessingCheckbox.checked) {
+          fileToSend = await preprocessImageToBlob(fileToSend);
+          sendName = sendName.replace(/\.[^/.]+$/, "") + ".jpg";
+        }
+
+        const formData = new FormData();
+        formData.append("language", OCR_CONFIG.language);
+        formData.append("OCREngine", OCR_CONFIG.OCREngine);
+        formData.append("isTable", isTableCheckbox.checked ? "true" : "false");
+        formData.append("detectOrientation", OCR_CONFIG.detectOrientation);
+        formData.append("scale", OCR_CONFIG.scale);
+        formData.append("file", fileToSend, sendName);
+
+        let response;
+        try {
+          response = await fetch(OCR_CONFIG.endpoint, {
+            method: "POST",
+            body: formData
+          });
+        } catch (networkError) {
+          throw new Error("Connexion au serveur OCR impossible. Vérifiez le déploiement Vercel et réessayez. N'ouvrez pas le fichier HTML directement depuis votre ordinateur.");
+        }
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.error || `Erreur du serveur OCR (${response.status}).`);
+        }
+        if (result.IsErroredOnProcessing) {
+          const msg = Array.isArray(result.ErrorMessage)
+            ? result.ErrorMessage.join(" | ")
+            : (result.ErrorMessage || "Erreur inconnue lors de la lecture du document.");
+          throw new Error(msg);
+        }
+
+        const parsedResults = result.ParsedResults || [];
+        const fullText = parsedResults.map(p => p.ParsedText || "").join("\n").trim();
+        const extracted = extractTelecomData(fullText);
+
+        lastSourceName = selectedFile.name;
+        renderResults(extracted, fullText);
+        saveHistory(extracted, selectedFile.name, fullText);
+        showToast("Extraction OCR terminée avec succès !");
+      } catch (err) {
+        showError(err.message || "Une erreur inattendue est survenue.");
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // Copier tout (tableau tabulé pour coller directement dans Excel)
+    copyAllBtn.addEventListener("click", () => {
+      const maxLen = Math.max(extractedData.SIM.length, extractedData.NUMERO.length, extractedData.LSI_LS.length);
+      if (maxLen === 0) return;
+      const lines = ["SIM\tNUMERO\tLSI / LS"];
+      for (let i = 0; i < maxLen; i++) {
+        lines.push([
+          extractedData.SIM[i] || "",
+          extractedData.NUMERO[i] || "",
+          extractedData.LSI_LS[i] || ""
+        ].join("\t"));
+      }
+      copyTextToClipboard(lines.join("\n"), "Tableau complet copié !");
+    });
+
+    // Copie d'une colonne complète
+    copyColBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const col = btn.dataset.copyCol;
+        const values = extractedData[col] || [];
+        if (values.length > 0) {
+          copyTextToClipboard(values.join("\n"), `${values.length} valeur(s) ${col} copiée(s) !`);
+        }
+      });
+    });
+
+    // Utilitaire de téléchargement
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Export CSV (UTF-8 avec BOM pour Excel)
+    exportCsvBtn.addEventListener("click", () => {
+      const maxLen = Math.max(extractedData.SIM.length, extractedData.NUMERO.length, extractedData.LSI_LS.length);
+      const escapeCsv = (val) => `"${String(val || "").replace(/"/g, '""')}"`;
+      const lines = ["SIM;NUMERO;LSI / LS"];
+      for (let i = 0; i < maxLen; i++) {
+        lines.push([
+          escapeCsv(extractedData.SIM[i]),
+          escapeCsv(extractedData.NUMERO[i]),
+          escapeCsv(extractedData.LSI_LS[i])
+        ].join(";"));
+      }
+      const baseName = selectedFile ? selectedFile.name.replace(/\.[^/.]+$/, "") : "orange_adv_scan";
+      triggerDownload("\uFEFF" + lines.join("\r\n"), `${baseName}_adv_scan.csv`, "text/csv;charset=utf-8;");
+      showToast("Export CSV téléchargé !");
+    });
+
+    // Export TXT structuré par sections (UTF-8)
+    exportTxtBtn.addEventListener("click", () => {
+      const hasData = extractedData.SIM.length || extractedData.NUMERO.length || extractedData.LSI_LS.length;
+      if (!hasData) return;
+
+      const formatSection = (title, items) => {
+        const header = `=== ${title} (${items.length}) ===`;
+        return items.length > 0
+          ? `${header}\r\n${items.join("\r\n")}`
+          : `${header}\r\n(Aucune valeur détectée)`;
+      };
+
+      const sections = [
+        "Orange ADV Scan - Résultats d'extraction",
+        `Fichier source : ${selectedFile ? selectedFile.name : "N/A"}`,
+        `Date : ${new Date().toLocaleString("fr-FR")}`,
+        "",
+        formatSection("SIM", extractedData.SIM),
+        "",
+        formatSection("NUMÉRO", extractedData.NUMERO),
+        "",
+        formatSection("LSI / LS", extractedData.LSI_LS)
+      ];
+
+      const baseName = selectedFile ? selectedFile.name.replace(/\.[^/.]+$/, "") : "orange_adv_scan";
+      triggerDownload(sections.join("\r\n"), `${baseName}_adv_scan.txt`, "text/plain;charset=utf-8;");
+      showToast("Export TXT téléchargé !");
+    });
+
+    // Recherche instantanée dans les résultats affichés
+    document.getElementById("resultSearch").addEventListener("input", () => renderResults(extractedData, lastRawText));
+    document.getElementById("resultTypeFilter").addEventListener("change", () => renderResults(extractedData, lastRawText));
+
+    // Validation métier des formats reconnus
+    function validateValue(type, value) {
+      if (type === "SIM") return /^SIM89\d{17}F$/.test(value);
+      if (type === "NUMERO") return /^(07|27)\d{8}$/.test(value);
+      return /^(SYTHD|BUVPN|VPNLL)\d{6}$/.test(value);
+    }
+
+    // Historique local : aucun envoi vers un serveur
+    const HISTORY_KEY = "orangeAdvScan.history.v1";
+    function readHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (_) { return []; } }
+    function saveHistory(data, fileName, rawText) {
+      const history = readHistory();
+      history.unshift({ id: Date.now(), date: new Date().toISOString(), file: fileName, SIM: data.SIM, NUMERO: data.NUMERO, LSI_LS: data.LSI_LS, rawText: rawText || "" });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 30)));
+      renderHistory();
+    }
+    function renderHistory() {
+      const host = document.getElementById("historyList");
+      const history = readHistory();
+      if (!history.length) { host.innerHTML = '<p class="p-5 text-xs text-textSubtle">Aucun traitement enregistré.</p>'; return; }
+      host.innerHTML = history.map(item => `<div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="min-w-0"><p class="text-sm font-semibold text-white truncate">${escapeHtml(item.file || 'Document')}</p><p class="text-[11px] text-textSubtle">${new Date(item.date).toLocaleString('fr-FR')} · ${item.SIM.length} SIM · ${item.NUMERO.length} numéros · ${item.LSI_LS.length} LSI/LS</p></div><div class="flex gap-2"><button data-history-load="${item.id}" class="px-3 py-2 rounded-lg bg-orangeBrand/10 border border-orangeBrand/30 text-orangeBrand text-xs font-semibold">Recharger</button><button data-history-delete="${item.id}" class="px-3 py-2 rounded-lg bg-deepBlack border border-borderDark text-textMuted text-xs">Supprimer</button></div></div>`).join('');
+      host.querySelectorAll('[data-history-load]').forEach(btn => btn.addEventListener('click', () => { const item = readHistory().find(x => x.id === Number(btn.dataset.historyLoad)); if (!item) return; lastSourceName = item.file; lastRawText = item.rawText || ''; extractionMeta = { valid: item.SIM.length + item.NUMERO.length + item.LSI_LS.length, invalid: 0, duplicates: 0 }; renderResults({ SIM:item.SIM, NUMERO:item.NUMERO, LSI_LS:item.LSI_LS }, item.rawText || ''); showToast('Résultat restauré depuis l’historique.'); }));
+      host.querySelectorAll('[data-history-delete]').forEach(btn => btn.addEventListener('click', () => { localStorage.setItem(HISTORY_KEY, JSON.stringify(readHistory().filter(x => x.id !== Number(btn.dataset.historyDelete)))); renderHistory(); }));
+    }
+    function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    document.getElementById("refreshHistoryBtn").addEventListener("click", renderHistory);
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => { if (confirm('Effacer tout l’historique local ?')) { localStorage.removeItem(HISTORY_KEY); renderHistory(); showToast('Historique effacé.'); } });
+
+    // Classeur Excel multi-feuilles : synthèse, SIM, numéros, LSI/LS et texte OCR
+    exportExcelBtn.addEventListener("click", () => {
+      if (!window.XLSX) { showToast('Librairie Excel indisponible. Vérifiez Internet.', 'error'); return; }
+      const wb = XLSX.utils.book_new();
+      const summary = [ ['ORANGE ADV SCAN - SYNTHESE'], ['Fichier source', lastSourceName || (selectedFile?.name || 'Historique')], ['Date export', new Date().toLocaleString('fr-FR')], [], ['Catégorie','Valeurs uniques','Format validé'], ['SIM',extractedData.SIM.length,'SIM + 89 + 17 chiffres + F'], ['NUMERO',extractedData.NUMERO.length,'10 chiffres, préfixe 07 ou 27'], ['LSI / LS',extractedData.LSI_LS.length,'SYTHD / BUVPN / VPNLL + 6 chiffres'], ['Doublons supprimés',extractionMeta.duplicates], ['Anomalies',extractionMeta.invalid] ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'Synthese');
+      for (const [key, title] of [['SIM','SIM'],['NUMERO','Numeros'],['LSI_LS','LSI_LS']]) {
+        const rows = [['Valeur','Validation']].concat(extractedData[key].map(v => [v, validateValue(key,v) ? 'VALIDE' : 'A VERIFIER']));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), title);
+      }
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['TEXTE OCR'], [lastRawText || rawTextArea.value || '']]), 'Texte_OCR');
+      XLSX.writeFile(wb, `${(lastSourceName || 'orange_adv_scan').replace(/\.[^.]+$/, '')}_resultats.xlsx`);
+      showToast('Classeur Excel multi-feuilles exporté.');
+    });
+
+    // Contrôle de validité des éléments affichés : toute valeur extraite est vérifiée.
+    function refreshValidation() {
+      const all = [['SIM', ...extractedData.SIM], ['NUMERO', ...extractedData.NUMERO], ['LSI_LS', ...extractedData.LSI_LS]];
+      const values = all.flatMap(row => row.length > 1 ? row.slice(1).map(v => [row[0], v]) : []);
+      const invalid = values.filter(([t,v]) => !validateValue(t,v)).length;
+      extractionMeta.invalid = invalid; extractionMeta.valid = values.length - invalid;
+      document.getElementById('validCount').textContent = `${extractionMeta.valid} valide(s)`;
+      document.getElementById('invalidCount').textContent = invalid;
+    }
+    const originalRenderResults = renderResults;
+    renderHistory();
+  </script>
+</body>
+</html>

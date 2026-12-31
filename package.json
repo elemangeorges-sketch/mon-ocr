@@ -1,0 +1,11 @@
+{
+  "name": "orange-adv-scan-corrige",
+  "version": "2.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "formidable": "^3.5.2"
+  }
+}
